@@ -1,7 +1,7 @@
-import ExportTest from './ExportTest'
+import Editor from './Editor'
 
 function App() {
-  return <ExportTest />
+  return <Editor />
 }
 
 export default App
