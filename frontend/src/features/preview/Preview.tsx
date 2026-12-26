@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { formatTime } from '../../engine/formatTime'
 import { drawFrame } from '../../render/drawFrame'
 import { getOutputSize } from '../../render/getOutputSize'
+import { canPlaySound } from './canPlaySound'
 
 function Preview({ file }: { file: File }) {
   // useRef gives us the real HTML elements, so we can use them in our code.
@@ -17,6 +18,9 @@ function Preview({ file }: { file: File }) {
   // The message we show if something goes wrong. Empty = no problem.
   const [error, setError] = useState('')
   const [isPlaying, setIsPlaying] = useState(false)
+
+  // false = show a warning that the sound does not work.
+  const [soundWorks, setSoundWorks] = useState(true)
 
   // Both are in seconds. Example: currentTime 4.2, duration 85.6.
   const [currentTime, setCurrentTime] = useState(0)
@@ -33,6 +37,21 @@ function Preview({ file }: { file: File }) {
 
     // Cleanup: when the file changes, we don't need the old address any more.
     return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  // Checks the sound every time a new file is chosen.
+  useEffect(() => {
+    // The check takes a moment. If the user chooses another file before it
+    // finishes, the answer is for the OLD file, so we must ignore it.
+    let isOldFile = false
+
+    canPlaySound(file).then((answer) => {
+      if (!isOldFile) setSoundWorks(answer)
+    })
+
+    return () => {
+      isOldFile = true
+    }
   }, [file])
 
   // Keeps the canvas up to date while the video plays.
@@ -134,6 +153,13 @@ function Preview({ file }: { file: File }) {
         ref={canvasRef}
         className={error ? 'hidden' : 'min-h-0 w-full flex-1 object-contain'}
       />
+
+      {/* Show this only if the video opened, but its sound does not work. */}
+      {!error && !soundWorks && (
+        <p className="text-sm text-amber-400">
+          This browser can't play the sound of this video. Export will not work with it.
+        </p>
+      )}
 
       {/* The controls: button, slider and time, side by side.
           If there is an error, we hide them. */}
