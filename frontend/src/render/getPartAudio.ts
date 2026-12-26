@@ -1,0 +1,53 @@
+// This file gets the sound of ONE part of the video.
+//
+// IN:  the sound track, and a part like { start: 4, end: 6 }
+// OUT: one piece of sound that is exactly as long as the part (here 2 seconds)
+//
+// WHAT IS DIGITAL SOUND?
+//   A long list of small numbers called "samples".
+//   "Sample rate" is how many numbers there are per second, for example 48000.
+//   So 2 seconds of sound = 2 x 48000 = 96000 numbers.
+//
+// WHAT IS A CHANNEL?
+//   Mono sound has 1 list. Stereo has 2 lists: left and right.
+
+import { AudioBufferSink, type InputAudioTrack } from 'mediabunny'
+import type { Part } from './exportVideo'
+
+export async function getPartAudio(track: InputAudioTrack, part: Part): Promise<AudioBuffer> {
+  const sampleRate = await track.getSampleRate()
+  const numberOfChannels = await track.getNumberOfChannels()
+
+  // Make an empty (silent) piece of sound, as long as the part.
+  // If the video has no sound somewhere, that place simply stays silent.
+  const partAudio = new AudioBuffer({
+    length: Math.max(1, Math.round((part.end - part.start) * sampleRate)),
+    numberOfChannels,
+    sampleRate,
+  })
+
+  // The original sound comes in many small chunks, like the frames of a video.
+  const chunks = new AudioBufferSink(track)
+
+  for await (const chunk of chunks.buffers(part.start, part.end)) {
+    // Where does this chunk go inside our part? We count in samples.
+    // Example: chunk at 4.5s, part starts at 4s.
+    // (4.5 - 4) x 48000 = 24000, so it goes at number 24000.
+    const position = Math.round((chunk.timestamp - part.start) * sampleRate)
+
+    // The first chunk can begin a little BEFORE the part. Then position is
+    // negative. Example: -100 means "skip the first 100 numbers".
+    const skip = Math.max(0, -position)
+    const putAt = Math.max(0, position)
+    if (skip >= chunk.buffer.length || putAt >= partAudio.length) continue
+
+    // Copy the numbers for every channel (left, then right).
+    // If the last chunk is too long, the extra numbers are not copied.
+    for (let channel = 0; channel < numberOfChannels; channel++) {
+      const samples = chunk.buffer.getChannelData(channel)
+      partAudio.copyToChannel(samples.subarray(skip), channel, putAt)
+    }
+  }
+
+  return partAudio
+}

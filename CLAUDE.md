@@ -11,6 +11,7 @@ Time: about 20 days, 5-6 hours a day. Windows.
 - Tell me when my idea is wrong or inefficient.
 - Don't add unapproved features or dependencies, or change unrelated code.
 - Use simple English.
+- Write more comments in the code than usual, in very easy English. Explain what each step does and why, with small examples.
 
 ## Version 1
 - Home page: "New workspace" or "Demo" (preloaded 30s video). Same editor for both.
@@ -44,7 +45,7 @@ Proposed, confirm with me first: canvas preview, Web Audio, WebCodecs + Mediabun
 - Test Hindi-English speech early.
 
 ## Build order
-Setup, upload/preview, timeline editing, export, AI pauses, captions/zoom/audio, login, testing and deploy.
+Setup, small export test, upload/preview, timeline editing, export, AI pauses, captions/zoom/audio, login, testing and deploy.
 
 ## Project map (planned, update as folders are created)
 - frontend/src/engine/    editing logic, no React
