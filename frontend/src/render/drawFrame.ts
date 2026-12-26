@@ -1,23 +1,29 @@
 // This file draws ONE complete frame: the video picture, then the text on top.
 // The order matters: whatever we draw later goes on top.
-// Used in step 4 of exportVideo.ts, once for every frame.
+// The export (exportVideo.ts) and the preview (Preview.tsx) both use it,
+// so what you see in the editor is what you get in the MP4.
+
+// The export uses a hidden canvas, and the preview uses a visible one.
+// Both have the same drawing tools, so we accept both types.
+type DrawingTools = OffscreenCanvasRenderingContext2D | CanvasRenderingContext2D
+
 export function drawFrame(
-  ctx: OffscreenCanvasRenderingContext2D,
+  ctx: DrawingTools,
   picture: CanvasImageSource,
   text: string,
   width: number,
   height: number,
 ) {
   // Draw the video picture. 0, 0 is the top-left corner.
-  // It covers the previous frame completely.
-  ctx.drawImage(picture, 0, 0)
+  // width and height make it fill the canvas, so it covers the previous frame.
+  ctx.drawImage(picture, 0, 0, width, height)
 
   drawText(ctx, text, width, height)
 }
 
 // Draws the text on the canvas. Only drawFrame uses it, so it has no "export".
 function drawText(
-  ctx: OffscreenCanvasRenderingContext2D,
+  ctx: DrawingTools,
   text: string,
   width: number,
   height: number,
