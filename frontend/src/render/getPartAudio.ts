@@ -12,7 +12,7 @@
 //   Mono sound has 1 list. Stereo has 2 lists: left and right.
 
 import { AudioBufferSink, type InputAudioTrack } from 'mediabunny'
-import type { Part } from './exportVideo'
+import type { Part } from '../engine/parts'
 
 export async function getPartAudio(track: InputAudioTrack, part: Part): Promise<AudioBuffer> {
   const sampleRate = await track.getSampleRate()

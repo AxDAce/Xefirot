@@ -26,14 +26,10 @@ import {
   Output,
   Quality,
 } from 'mediabunny'
+import { getNewTime, getTotalSeconds, getUsableParts, type Part } from '../engine/parts'
+import { drawFrame } from './drawFrame'
+import { getOutputSize } from './getOutputSize'
 import { getPartAudio } from './getPartAudio'
-
-// One piece of the video that we want to KEEP. Times are in seconds.
-// Example: { start: 4, end: 6 } means "keep from 4s to 6s".
-export type Part = { start: number; end: number }
-
-// The longest side of the new video, in pixels.
-const MAX_SIDE = 1920
 
 // ExportTest.tsx calls this function when you click Export.
 export async function exportVideo(
@@ -74,21 +70,15 @@ export async function exportVideo(
     // The time where the video ends, in seconds.
     const videoEnd = await track.computeDuration()
 
-    // Fix the parts if the video is too short.
-    // Example for a 5s video: 4-6 becomes 4-5.
-    // Example for a 3s video: 4-6 becomes 4-3, so filter removes it.
-    const usableParts = parts
-      .map((part) => ({ start: part.start, end: Math.min(part.end, videoEnd) }))
-      .filter((part) => part.end > part.start)
-
-    // Add up the length of all parts. The 0 at the end is where "sum" starts.
-    // Example: 0-2 and 4-6 give 2 + 2 = 4 seconds.
-    const totalSeconds = usableParts.reduce((sum, part) => sum + part.end - part.start, 0)
+    // Remove anything after the end of the video, then add up the seconds.
+    // The maths is in engine/parts.ts.
+    const usableParts = getUsableParts(parts, videoEnd)
+    const totalSeconds = getTotalSeconds(usableParts)
     if (totalSeconds === 0) throw new Error('The video is too short for these cuts.')
 
     // ---------- STEP 2: PREPARE AN EMPTY CANVAS ----------
 
-    // Find the size of the new video. getOutputSize is near the end of this file.
+    // Find the size of the new video. Big videos are made smaller.
     const { width, height } = getOutputSize(
       await track.getDisplayWidth(),
       await track.getDisplayHeight(),
@@ -171,17 +161,12 @@ export async function exportVideo(
         // No time left for this frame? Skip it and go to the next one.
         if (end <= start) continue
 
-        // Draw the video picture. 0, 0 is the top-left corner.
-        // It covers the previous frame completely.
-        ctx.drawImage(frame.canvas, 0, 0)
-
-        // Draw the text on top. drawText is at the end of this file.
-        drawText(ctx, text, width, height)
+        // Draw the picture on the canvas, and the text on top of it.
+        drawFrame(ctx, frame.canvas, text, width, height)
 
         // Where does this frame go in the NEW video?
-        // Example: old time 4.5s, part starts at 4s, 2s already used.
-        // 2 + (4.5 - 4) = 2.5s
-        const newTime = partOffset + (start - part.start)
+        // Example: the frame at 4.5s goes to 2.5s.
+        const newTime = getNewTime(start, part, partOffset)
 
         // Put a copy of the canvas into the MP4.
         // First value: when to show it. Second value: for how long.
@@ -217,42 +202,4 @@ export async function exportVideo(
     // Always close the original file, whether it worked or failed.
     input.dispose()
   }
-}
-
-// Finds the size of the new video. Used in step 2.
-// Example: 3840 x 2160 becomes 1920 x 1080.
-function getOutputSize(width: number, height: number) {
-  // How much to shrink. 0.5 means half. It is never more than 1,
-  // so small videos are not made bigger.
-  const scale = Math.min(1, MAX_SIDE / Math.max(width, height))
-
-  // H.264 needs even numbers. Example: 641 becomes 642.
-  const toEven = (size: number) => Math.max(2, Math.round((size * scale) / 2) * 2)
-
-  return { width: toEven(width), height: toEven(height) }
-}
-
-// Draws the text on the canvas. Used in step 4, once for every frame.
-function drawText(
-  ctx: OffscreenCanvasRenderingContext2D,
-  text: string,
-  width: number,
-  height: number,
-) {
-  // Text size = 7% of the shorter side. Example: 720 gives 50 pixels.
-  const fontSize = Math.round(Math.min(width, height) * 0.07)
-
-  // Choose the style first. Nothing is drawn by these lines.
-  ctx.font = `bold ${fontSize}px sans-serif`
-  ctx.textAlign = 'center'
-  // Outline: how thick, and which colour.
-  ctx.lineWidth = fontSize * 0.15
-  ctx.strokeStyle = 'black'
-  // Colour inside the letters.
-  ctx.fillStyle = 'yellow'
-
-  // Now draw: in the middle, and 85% of the way down.
-  // First the black outline, then the white letters on top.
-  ctx.strokeText(text, width / 2, height * 0.85)
-  ctx.fillText(text, width / 2, height * 0.85)
 }
