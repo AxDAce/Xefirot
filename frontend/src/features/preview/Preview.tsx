@@ -1,6 +1,6 @@
-// Shows the chosen video. For now it only shows the first picture.
+// Shows the chosen video on a canvas.
 //
-//   hidden <video>  -> opens the file (later it will also play the sound)
+//   hidden <video>  -> opens the file, plays it and makes the sound
 //   <canvas>        -> what you see. We draw the picture on it ourselves.
 
 import { useEffect, useRef, useState } from 'react'
@@ -15,6 +15,7 @@ function Preview({ file }: { file: File }) {
 
   // The message we show if something goes wrong. Empty = no problem.
   const [error, setError] = useState('')
+  const [isPlaying, setIsPlaying] = useState(false)
 
   // This runs when the page first shows Preview, and again when "file" changes.
   useEffect(() => {
@@ -28,6 +29,23 @@ function Preview({ file }: { file: File }) {
     // Cleanup: when the file changes, we don't need the old address any more.
     return () => URL.revokeObjectURL(url)
   }, [file])
+
+  // Keeps the canvas up to date while the video plays.
+  useEffect(() => {
+    const video = videoRef.current
+    if (!video) return
+
+    // requestVideoFrameCallback means: "call my function when the video has
+    // a new picture". It calls it only ONCE, so we ask again every time.
+    const onNewPicture = () => {
+      drawPicture()
+      requestId = video.requestVideoFrameCallback(onNewPicture)
+    }
+    let requestId = video.requestVideoFrameCallback(onNewPicture)
+
+    // Cleanup: stop asking when Preview is removed from the page.
+    return () => video.cancelVideoFrameCallback(requestId)
+  }, []) // [] = start this only once, when Preview first appears.
 
   // Draws the picture that the hidden video is showing right now.
   function drawPicture() {
@@ -44,16 +62,31 @@ function Preview({ file }: { file: File }) {
 
     // Use the same size as the export, so both look the same.
     const { width, height } = getOutputSize(video.videoWidth, video.videoHeight)
-    canvas.width = width
-    canvas.height = height
+    // Change the canvas only if the size is different. Doing it for every
+    // picture would be extra work, because it also clears the canvas.
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width
+      canvas.height = height
+    }
 
     // '' = no caption yet.
     drawFrame(ctx, video, '', width, height)
     setError('')
   }
 
+  function togglePlay(){
+    const video = videoRef.current
+    if (!video) return
+
+    if (video.paused) {
+      video.play()
+    } else {
+      video.pause()
+    }
+  }
+
   return (
-    <>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       {/* onLoadedData runs when the first picture is ready.
           onError runs when the browser cannot open the file. */}
       <video
@@ -61,6 +94,9 @@ function Preview({ file }: { file: File }) {
         className="hidden"
         preload="auto"
         onLoadedData={drawPicture}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEmptied={() => setIsPlaying(false)}
         onError={() => setError('This file cannot be opened. Please try another video.')}
       />
 
@@ -68,8 +104,16 @@ function Preview({ file }: { file: File }) {
 
       {/* object-contain = fit inside the area without stretching the picture.
           If there is an error, we hide the canvas. */}
-      <canvas ref={canvasRef} className={error ? 'hidden' : 'h-full w-full object-contain'} />
-    </>
+      <canvas
+        ref={canvasRef}
+        className={error ? 'hidden' : 'min-h-0 w-full flex-1 object-contain'}
+      />
+
+      {/* TODO: the play/pause button goes here. */}
+      <button onClick={togglePlay} className="rounded bg-blue-600 px-4 py-2 text-sm font-medium focus-within:ring-2 focus-within:ring-white hover:bg-blue-500">
+        {isPlaying? 'Pause' : 'Play'}
+      </button>
+    </div>
   )
 }
 
