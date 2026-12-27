@@ -18,6 +18,7 @@ Time: about 20 days, 5-6 hours a day. Windows.
 - Layout: preview in the middle, AI chat on the right, timeline at the bottom.
 - Timeline tracks: video, captions, voice waveform, music.
 - Trim, split, merge (rejoin pieces of a split), undo/redo, captions, simple zoom, volume/mute, add a song.
+- Timeline zoom: a slider makes the clips look longer or shorter. It never changes the video.
 - Combine two or more videos: "Add video" puts the new one at the end of the timeline. Export gives one MP4.
 - Output 9:16 or 16:9, crop or black bars. Export MP4.
 - AI finds unnecessary pauses (keeps useful ones, e.g. before a punchline).
