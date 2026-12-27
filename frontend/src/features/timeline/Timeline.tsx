@@ -1,14 +1,18 @@
 // The timeline at the bottom of the editor.
 //
-//   |============|=================|
-//   ^ block      ^ playhead        ^ end of the video
+//   [======|==========]                    ]
+//   ^ block           ^ end of the video   ^ end of the track
+//          ^ playhead
 //
-// The block is the video. The playhead is the line that shows the time now.
+// The track is the long dark bar. The block is the video, and a longer video
+// makes a longer block. The playhead is the line that shows the time now.
 
-import type { PointerEvent } from 'react'
+import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { getPercent } from '../../engine/getPercent'
 import { getTimeFromPercent } from '../../engine/getTimeFromPercent'
+import { getSmallestZoom } from '../../engine/zoom'
 import type { VideoPlayer } from '../preview/useVideoPlayer'
+import ZoomSlider from './ZoomSlider'
 
 type TimelineProps = {
   // The same player that Preview gets, so both always show the same time.
@@ -16,6 +20,27 @@ type TimelineProps = {
 }
 
 function Timeline({ player }: TimelineProps) {
+  // How many pixels one second takes. Example: 20 -> a 30s video is 600 pixels wide.
+  // Only the look changes with this number. The video itself never changes.
+  const [pixelsPerSecond, setPixelsPerSecond] = useState(20)
+
+  // The smallest zoom, where the whole video fits. A longer video has a smaller number.
+  const [smallestZoom, setSmallestZoom] = useState(20)
+
+  // The real track element. We need it to measure how wide the track is.
+  const trackRef = useRef<HTMLDivElement>(null)
+
+  // When the user opens a video, this code sets the zoom for them,
+  // so they can see the whole video block without scrolling.
+  // After that, the user can change the zoom with the slider.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track || player.duration === 0) return
+    const newSmallestZoom = getSmallestZoom(track.clientWidth, player.duration)
+    setSmallestZoom(newSmallestZoom)
+    setPixelsPerSecond(newSmallestZoom)
+  }, [player.duration])
+
   // Length 0 means there is no video yet, so there is nothing to draw.
   if (player.duration === 0) {
     return <p className="text-zinc-400">Timeline</p>
@@ -59,24 +84,43 @@ function Timeline({ player }: TimelineProps) {
   }
 
   return (
-    // h-12 = 48 pixels tall. This leaves space for captions, voice and music later.
-    // relative = the playhead inside measures its position from this box.
-    // touch-none = on a touch screen, a finger drags the playhead, not the page.
-    <div
-      onPointerDown={startDrag}
-      onPointerMove={drag}
-      className="relative h-12 w-full cursor-pointer touch-none"
-    >
-      {/* The block. It fills the whole box, so the video always fits the screen. */}
-      <div className="h-full rounded bg-blue-900" />
+    // flex-col = the zoom slider on top, the track below it.
+    <div className="flex flex-col gap-2">
+      <ZoomSlider zoom={pixelsPerSecond} smallestZoom={smallestZoom} setZoom={setPixelsPerSecond} />
 
-      {/* The playhead. absolute = it can sit on top of the block.
-          We use style, not a Tailwind class, because the number changes all the time.
-          -translate-x-1/2 = the middle of the line is exactly at the right time. */}
+      {/* The track: the long dark bar. It is always as wide as the screen allows.
+          overflow-x-auto = it can scroll sideways if the video doesn't fit.
+          [scrollbar-width:none] = hide the scrollbar. Scrolling still works. */}
       <div
-        className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
-        style={{ left: `${playheadPercent}%` }}
-      />
+        ref={trackRef}
+        className="overflow-x-auto rounded-lg border border-zinc-700 bg-zinc-900 [scrollbar-width:none]"
+      >
+        {/* Empty space around the video, so we can see the track behind it.
+            w-max = as wide as the things inside. pr-40 = 160 empty pixels after the video. */}
+        <div className="w-max p-2 pr-40">
+          {/* This box is exactly as long as the video. Example: 30s x 20 = 600 pixels.
+              h-10 = 40 pixels tall. This leaves space for captions, voice and music later.
+              relative = the playhead inside measures its position from this box.
+              touch-none = on a touch screen, a finger drags the playhead, not the page. */}
+          <div
+            onPointerDown={startDrag}
+            onPointerMove={drag}
+            className="relative h-10 cursor-pointer touch-none"
+            style={{ width: player.duration * pixelsPerSecond }}
+          >
+            {/* The block. It fills the box, so it is also as long as the video. */}
+            <div className="h-full rounded bg-blue-800" />
+
+            {/* The playhead. absolute = it can sit on top of the block.
+                We use style, not a Tailwind class, because the number changes all the time.
+                -translate-x-1/2 = the middle of the line is exactly at the right time. */}
+            <div
+              className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-white"
+              style={{ left: `${playheadPercent}%` }}
+            />
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
