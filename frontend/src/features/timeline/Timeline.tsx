@@ -11,7 +11,9 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { getPercent } from '../../engine/getPercent'
 import { getTimeFromPercent } from '../../engine/getTimeFromPercent'
 import { getSmallestZoom } from '../../engine/zoom'
+import { useProjectStore } from '../../store/useProjectStore'
 import type { VideoPlayer } from '../preview/useVideoPlayer'
+import ClipBlock from './ClipBlock'
 import Ruler from './Ruler'
 import ZoomSlider from './ZoomSlider'
 
@@ -21,6 +23,9 @@ type TimelineProps = {
 }
 
 function Timeline({ player }: TimelineProps) {
+  // The list of clips from the store. When it changes, the timeline is drawn again.
+  const clips = useProjectStore((state) => state.clips)
+
   // How many pixels one second takes. Example: 20 -> a 30s video is 600 pixels wide.
   // Only the look changes with this number. The video itself never changes.
   const [pixelsPerSecond, setPixelsPerSecond] = useState(20)
@@ -111,8 +116,12 @@ function Timeline({ player }: TimelineProps) {
             className="relative h-10 cursor-pointer touch-none"
             style={{ width: player.duration * pixelsPerSecond }}
           >
-            {/* The block. It fills the box, so it is also as long as the video. */}
-            <div className="h-full rounded bg-blue-800" />
+            {/* One block for each clip. flex = put them side by side, in order. */}
+            <div className="flex h-full">
+              {clips.map((clip) => (
+                <ClipBlock key={clip.id} clip={clip} pixelsPerSecond={pixelsPerSecond} />
+              ))}
+            </div>
 
             {/* The playhead. absolute = it can sit on top of the block.
                 We use style, not a Tailwind class, because the number changes all the time.
