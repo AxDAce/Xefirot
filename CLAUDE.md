@@ -17,7 +17,8 @@ Time: about 20 days, 5-6 hours a day. Windows.
 - Home page: "New workspace" or "Demo" (preloaded 30s video). Same editor for both.
 - Layout: preview in the middle, AI chat on the right, timeline at the bottom.
 - Timeline tracks: video, captions, voice waveform, music.
-- Trim, split, merge, undo/redo, captions, simple zoom, volume/mute, add a song.
+- Trim, split, merge (rejoin pieces of a split), undo/redo, captions, simple zoom, volume/mute, add a song.
+- Combine two or more videos: "Add video" puts the new one at the end of the timeline. Export gives one MP4.
 - Output 9:16 or 16:9, crop or black bars. Export MP4.
 - AI finds unnecessary pauses (keeps useful ones, e.g. before a punchline).
   Suggestions only: I accept or reject each one.
@@ -25,13 +26,13 @@ Time: about 20 days, 5-6 hours a day. Windows.
 - Video files stay on the user's device.
 
 ## Not in version 1
-Docs pages, templates, motion presets, photos, beat sync, split-screen compare.
+Docs pages, templates, motion presets, photos, beat sync, split-screen compare, dragging clips to change their order.
 
 ## Rules
 - No video editor SDK or prebuilt editing engine.
 - Editing is non-destructive: the timeline is data, source files never change.
 - AI API keys stay on the server, never in browser code.
-- Target desktop Chrome, videos up to about 5 minutes.
+- Target desktop Chrome, all videos in a project together up to about 5 minutes.
 
 ## Stack
 React, Vite, TypeScript, Tailwind. Zustand, Zod, Dexie, Vitest when needed.
@@ -45,7 +46,7 @@ Proposed, confirm with me first: canvas preview, Web Audio, WebCodecs + Mediabun
 - Test Hindi-English speech early.
 
 ## Build order
-Setup, small export test, upload/preview, timeline editing, export, AI pauses, captions/zoom/audio, login, testing and deploy.
+Setup, small export test, upload/preview, timeline editing, combine videos, export, AI pauses, captions/zoom/audio, login, testing and deploy.
 
 ## Project map (planned, update as folders are created)
 - frontend/src/engine/    editing logic, no React
