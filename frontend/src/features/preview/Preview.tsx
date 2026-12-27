@@ -8,23 +8,27 @@ import { drawFrame } from '../../render/drawFrame'
 import { getOutputSize } from '../../render/getOutputSize'
 import { canPlaySound } from './canPlaySound'
 import Controls from './Controls'
+import type { VideoPlayer } from './useVideoPlayer'
 
-function Preview({ file }: { file: File }) {
-  // useRef gives us the real HTML elements, so we can use them in our code.
-  // They are null at first, until React puts the elements on the page.
-  const videoRef = useRef<HTMLVideoElement>(null)
+type PreviewProps = {
+  file: File
+  // The time, the play state and the video ref. It comes from Editor.tsx.
+  player: VideoPlayer
+}
+
+function Preview({ file, player }: PreviewProps) {
+  // Take the video ref out of player, so we can write videoRef, not player.videoRef.
+  const { videoRef } = player
+
+  // useRef gives us the real HTML element, so we can use it in our code.
+  // It is null at first, until React puts the element on the page.
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   // The message we show if something goes wrong. Empty = no problem.
   const [error, setError] = useState('')
-  const [isPlaying, setIsPlaying] = useState(false)
 
   // false = show a warning that the sound does not work.
   const [soundWorks, setSoundWorks] = useState(true)
-
-  // Both are in seconds. Example: currentTime 4.2, duration 85.6.
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
 
   // This runs when the page first shows Preview, and again when "file" changes.
   useEffect(() => {
@@ -37,7 +41,7 @@ function Preview({ file }: { file: File }) {
 
     // Cleanup: when the file changes, we don't need the old address any more.
     return () => URL.revokeObjectURL(url)
-  }, [file])
+  }, [file, videoRef])
 
   // Checks the sound every time a new file is chosen.
   useEffect(() => {
@@ -69,20 +73,7 @@ function Preview({ file }: { file: File }) {
 
     // Cleanup: stop asking when Preview is removed from the page.
     return () => video.cancelVideoFrameCallback(requestId)
-  }, []) // [] = start this only once, when Preview first appears.
-
-  // Moves the video to another time. The slider calls this.
-  function moveTo(time: number) {
-    const video = videoRef.current
-    if (!video) return
-
-    // This makes the video jump. The canvas updates by itself,
-    // because the video tells us that it has a new picture.
-    video.currentTime = time
-
-    // Move the slider immediately, without waiting for the video.
-    setCurrentTime(time)
-  }
+  }, [videoRef]) // videoRef never changes, so this starts only once.
 
   // Draws the picture that the hidden video is showing right now.
   function drawPicture() {
@@ -111,17 +102,6 @@ function Preview({ file }: { file: File }) {
     setError('')
   }
 
-  function togglePlay(){
-    const video = videoRef.current
-    if (!video) return
-
-    if (video.paused) {
-      video.play()
-    } else {
-      video.pause()
-    }
-  }
-
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
       {/* onLoadedData runs when the first picture is ready.
@@ -131,17 +111,8 @@ function Preview({ file }: { file: File }) {
         className="hidden"
         preload="auto"
         onLoadedData={drawPicture}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEmptied={() => setIsPlaying(false)}
-        // Runs when the browser knows how long the video is.
-        // Without a video, the length is NaN (not a number), so we use 0.
-        onDurationChange={(event) => {
-          const seconds = event.currentTarget.duration
-          setDuration(Number.isFinite(seconds) ? seconds : 0)
-        }}
-        // Runs about 4 times every second while the video plays.
-        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        // Put onPlay, onPause, onTimeUpdate and the others here.
+        {...player.videoEvents}
         onError={() => setError('This file cannot be opened. Please try another video.')}
       />
 
@@ -164,11 +135,11 @@ function Preview({ file }: { file: File }) {
       {/* The button, slider and time. If there is an error, we hide them. */}
       {!error && (
         <Controls
-          isPlaying={isPlaying}
-          currentTime={currentTime}
-          duration={duration}
-          togglePlay={togglePlay}
-          moveTo={moveTo}
+          isPlaying={player.isPlaying}
+          currentTime={player.currentTime}
+          duration={player.duration}
+          togglePlay={player.togglePlay}
+          moveTo={player.moveTo}
         />
       )}
     </div>

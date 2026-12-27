@@ -11,10 +11,15 @@
 import { useState } from 'react'
 import ChooseVideo from './features/preview/ChooseVideo'
 import Preview from './features/preview/Preview'
+import { useVideoPlayer } from './features/preview/useVideoPlayer'
 
 function Editor() {
   // The video the user chose, or null if there is no video yet.
   const [file, setFile] = useState<File | null>(null)
+
+  // The time and play state. It is here because Preview needs it now,
+  // and the timeline will need it next.
+  const player = useVideoPlayer()
 
   return (
     // h-screen = as tall as the browser window.
@@ -41,7 +46,7 @@ function Editor() {
         <main className="flex min-w-0 flex-1 items-center justify-center p-4">
           {/* Is there a video? Yes: show it. No: show the button. */}
           {file ? (
-            <Preview file={file} />
+            <Preview file={file} player={player} />
           ) : (
             <ChooseVideo label="Choose video" setFile={setFile} />
           )}
