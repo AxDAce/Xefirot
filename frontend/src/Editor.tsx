@@ -12,13 +12,13 @@ import { useState } from 'react'
 import ChooseVideo from './features/preview/ChooseVideo'
 import Preview from './features/preview/Preview'
 import { useVideoPlayer } from './features/preview/useVideoPlayer'
+import Timeline from './features/timeline/Timeline'
 
 function Editor() {
   // The video the user chose, or null if there is no video yet.
   const [file, setFile] = useState<File | null>(null)
 
-  // The time and play state. It is here because Preview needs it now,
-  // and the timeline will need it next.
+  // The time and play state. It is here because Preview and Timeline both need it.
   const player = useVideoPlayer()
 
   return (
@@ -60,7 +60,7 @@ function Editor() {
 
       {/* h-56 = always 224 pixels tall. */}
       <section className="h-56 border-t border-zinc-800 p-4">
-        <p className="text-zinc-400">Timeline</p>
+        <Timeline player={player} />
       </section>
     </div>
   )
