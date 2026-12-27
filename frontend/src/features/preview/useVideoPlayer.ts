@@ -6,6 +6,7 @@
 // Later the Timeline gets the same result, so both show the same time.
 
 import { useRef, useState, type SyntheticEvent } from 'react'
+import { useProjectStore } from '../../store/useProjectStore'
 
 export function useVideoPlayer() {
   // The real <video> element. It is null until Preview puts it on the page.
@@ -16,6 +17,9 @@ export function useVideoPlayer() {
   // Both are in seconds. Example: currentTime 4.2, duration 85.6.
   const [currentTime, setCurrentTime] = useState(0)
   const [duration, setDuration] = useState(0)
+
+  // The function from the store that makes the first clip.
+  const startProject = useProjectStore((state) => state.startProject)
 
   function togglePlay() {
     const video = videoRef.current
@@ -47,7 +51,18 @@ export function useVideoPlayer() {
     onPlay: () => setIsPlaying(true),
     onPause: () => setIsPlaying(false),
     // The old video was removed, for example because the user chose another one.
-    onEmptied: () => setIsPlaying(false),
+    onEmptied: () => {
+      setIsPlaying(false)
+      // Remove the clips of the old video.
+      startProject(0)
+    },
+
+    // Runs once for every new video, when the browser has read its details.
+    // We make the first clip here. Example: a 20s video -> one clip from 0 to 20.
+    onLoadedMetadata: (event: SyntheticEvent<HTMLVideoElement>) => {
+      const seconds = event.currentTarget.duration
+      startProject(Number.isFinite(seconds) ? seconds : 0)
+    },
 
     // Runs when the browser knows how long the video is.
     // Without a video, the length is NaN (not a number), so we use 0.
