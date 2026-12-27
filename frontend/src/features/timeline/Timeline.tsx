@@ -12,6 +12,7 @@ import { getPercent } from '../../engine/getPercent'
 import { getTimeFromPercent } from '../../engine/getTimeFromPercent'
 import { getSmallestZoom } from '../../engine/zoom'
 import type { VideoPlayer } from '../preview/useVideoPlayer'
+import Ruler from './Ruler'
 import ZoomSlider from './ZoomSlider'
 
 type TimelineProps = {
@@ -98,6 +99,8 @@ function Timeline({ player }: TimelineProps) {
         {/* Empty space around the video, so we can see the track behind it.
             w-max = as wide as the things inside. pr-40 = 160 empty pixels after the video. */}
         <div className="w-max p-2 pr-40">
+          <Ruler duration={player.duration} pixelsPerSecond={pixelsPerSecond} />
+
           {/* This box is exactly as long as the video. Example: 30s x 20 = 600 pixels.
               h-10 = 40 pixels tall. This leaves space for captions, voice and music later.
               relative = the playhead inside measures its position from this box.
