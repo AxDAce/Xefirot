@@ -40,13 +40,14 @@ function Timeline({ player }: TimelineProps) {
   // When the user opens a video, this code sets the zoom for them,
   // so they can see the whole video block without scrolling.
   // After that, the user can change the zoom with the slider.
+  // We use the length of the ORIGINAL video, so deleting a clip doesn't change the zoom.
   useEffect(() => {
     const track = trackRef.current
-    if (!track || player.duration === 0) return
-    const newSmallestZoom = getSmallestZoom(track.clientWidth, player.duration)
+    if (!track || player.videoDuration === 0) return
+    const newSmallestZoom = getSmallestZoom(track.clientWidth, player.videoDuration)
     setSmallestZoom(newSmallestZoom)
     setPixelsPerSecond(newSmallestZoom)
-  }, [player.duration])
+  }, [player.videoDuration])
 
   // Length 0 means there is no video yet, so there is nothing to draw.
   if (player.duration === 0) {

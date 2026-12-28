@@ -2,10 +2,13 @@
 // It remembers everything about PLAYING the video: is it playing, what is
 // the time, how long is it. It draws nothing, so it is not a component.
 //
-// Editor.tsx calls it once, and gives the result to Preview.
-// Later the Timeline gets the same result, so both show the same time.
+// Editor.tsx calls it once, and gives the result to Preview and Timeline,
+// so both always show the same time.
 
 import { useRef, useState, type SyntheticEvent } from 'react'
+import { getTimelineTime } from '../../engine/getTimelineTime'
+import { getVideoTime } from '../../engine/getVideoTime'
+import { getTotalSeconds } from '../../engine/parts'
 import { useProjectStore } from '../../store/useProjectStore'
 
 export function useVideoPlayer() {
@@ -14,12 +17,21 @@ export function useVideoPlayer() {
 
   const [isPlaying, setIsPlaying] = useState(false)
 
-  // Both are in seconds. Example: currentTime 4.2, duration 85.6.
-  const [currentTime, setCurrentTime] = useState(0)
-  const [duration, setDuration] = useState(0)
+  // The time and the length of the ORIGINAL video, in seconds.
+  // Example: videoTime 22, videoDuration 40.
+  const [videoTime, setVideoTime] = useState(0)
+  const [videoDuration, setVideoDuration] = useState(0)
 
   // The function from the store that makes the first clip.
   const startProject = useProjectStore((state) => state.startProject)
+  const clips = useProjectStore((state) => state.clips)
+
+  // The time and the length on the TIMELINE. This is what the user sees.
+  // We calculate them from the clips, so they are correct after every edit.
+  // Example: 10-20 was deleted from a 40s video. Video time 22 -> currentTime 12,
+  // and duration is 30.
+  const currentTime = getTimelineTime(clips, videoTime)
+  const duration = getTotalSeconds(clips)
 
   function togglePlay() {
     const video = videoRef.current
@@ -32,17 +44,20 @@ export function useVideoPlayer() {
     }
   }
 
-  // Moves the video to another time. Example: moveTo(12) goes to 12 seconds.
+  // Moves to another time on the timeline.
+  // Example: 10-20 was deleted. moveTo(12) shows second 22 of the original video.
   function moveTo(time: number) {
     const video = videoRef.current
     if (!video) return
 
+    const newVideoTime = getVideoTime(clips, time)
+
     // This makes the video jump. The canvas updates by itself,
     // because the video tells Preview that it has a new picture.
-    video.currentTime = time
+    video.currentTime = newVideoTime
 
     // Move the slider immediately, without waiting for the video.
-    setCurrentTime(time)
+    setVideoTime(newVideoTime)
   }
 
   // The <video> calls these functions when something happens to it.
@@ -53,31 +68,38 @@ export function useVideoPlayer() {
     // The old video was removed, for example because the user chose another one.
     onEmptied: () => {
       setIsPlaying(false)
-      // Remove the clips of the old video.
+      // Remove the length and the clips of the old video.
+      setVideoDuration(0)
       startProject(0)
     },
 
     // Runs once for every new video, when the browser has read its details.
-    // We make the first clip here. Example: a 20s video -> one clip from 0 to 20.
+    // We save the length and make the first clip here.
+    // Example: a 20s video -> one clip from 0 to 20.
     onLoadedMetadata: (event: SyntheticEvent<HTMLVideoElement>) => {
       const seconds = event.currentTarget.duration
-      startProject(Number.isFinite(seconds) ? seconds : 0)
-    },
-
-    // Runs when the browser knows how long the video is.
-    // Without a video, the length is NaN (not a number), so we use 0.
-    onDurationChange: (event: SyntheticEvent<HTMLVideoElement>) => {
-      const seconds = event.currentTarget.duration
-      setDuration(Number.isFinite(seconds) ? seconds : 0)
+      // Some files don't say how long they are. Then we use 0.
+      const newDuration = Number.isFinite(seconds) ? seconds : 0
+      setVideoDuration(newDuration)
+      startProject(newDuration)
     },
 
     // Runs about 4 times every second while the video plays.
     onTimeUpdate: (event: SyntheticEvent<HTMLVideoElement>) => {
-      setCurrentTime(event.currentTarget.currentTime)
+      setVideoTime(event.currentTarget.currentTime)
     },
   }
 
-  return { videoRef, isPlaying, currentTime, duration, togglePlay, moveTo, videoEvents }
+  return {
+    videoRef,
+    isPlaying,
+    currentTime,
+    duration,
+    videoDuration,
+    togglePlay,
+    moveTo,
+    videoEvents,
+  }
 }
 
 // The type of the object that the hook returns. TypeScript works it out for us,
