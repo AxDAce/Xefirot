@@ -13,8 +13,7 @@ type ZoomSliderProps = {
 
 function ZoomSlider({ zoom, smallestZoom, setZoom }: ZoomSliderProps) {
   return (
-    // self-end = stay on the right side.
-    <label className="flex items-center gap-2 self-end text-xs text-zinc-400">
+    <label className="flex items-center gap-2 text-xs text-zinc-400">
       Zoom
       <input
         type="range"

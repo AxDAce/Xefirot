@@ -14,6 +14,7 @@ import { getSmallestZoom } from '../../engine/zoom'
 import { useProjectStore } from '../../store/useProjectStore'
 import type { VideoPlayer } from '../preview/useVideoPlayer'
 import ClipBlock from './ClipBlock'
+import EditButtons from './EditButtons'
 import Ruler from './Ruler'
 import ZoomSlider from './ZoomSlider'
 
@@ -90,9 +91,13 @@ function Timeline({ player }: TimelineProps) {
   }
 
   return (
-    // flex-col = the zoom slider on top, the track below it.
+    // flex-col = the buttons and zoom slider on top, the track below them.
     <div className="flex flex-col gap-2">
-      <ZoomSlider zoom={pixelsPerSecond} smallestZoom={smallestZoom} setZoom={setPixelsPerSecond} />
+      {/* justify-between = buttons on the left side, zoom on the right side. */}
+      <div className="flex items-center justify-between">
+        <EditButtons currentTime={player.currentTime} />
+        <ZoomSlider zoom={pixelsPerSecond} smallestZoom={smallestZoom} setZoom={setPixelsPerSecond} />
+      </div>
 
       {/* The track: the long dark bar. It is always as wide as the screen allows.
           overflow-x-auto = it can scroll sideways if the video doesn't fit.
