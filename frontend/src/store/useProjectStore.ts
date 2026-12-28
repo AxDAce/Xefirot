@@ -18,6 +18,7 @@ type ProjectState = {
   startProject: (duration: number) => void
   splitAt: (time: number) => void
   selectClip: (id: string) => void
+  deleteSelectedClip: () => void
 }
 
 export const useProjectStore = create<ProjectState>()((set) => ({
@@ -49,4 +50,14 @@ export const useProjectStore = create<ProjectState>()((set) => ({
 
   // Remembers which clip the user clicked. Only one clip can be selected.
   selectClip: (id) => set({ selectedClipId: id }),
+
+  // Removes the selected clip from the list. The video file never changes.
+  // filter() makes a new list, and keeps only the clips that pass the test.
+  // Example: clips a, b, c and b is selected -> a, c
+  deleteSelectedClip: () =>
+    set((state) => ({
+      clips: state.clips.filter((clip) => clip.id !== state.selectedClipId),
+      // The selected clip is gone, so now nothing is selected.
+      selectedClipId: null,
+    })),
 }))
