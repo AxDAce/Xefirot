@@ -10,6 +10,7 @@ import { getTimelineTime } from '../../engine/getTimelineTime'
 import { getVideoTime } from '../../engine/getVideoTime'
 import { getTotalSeconds } from '../../engine/parts'
 import { useProjectStore } from '../../store/useProjectStore'
+import { useSkipDeletedParts } from './useSkipDeletedParts'
 
 export function useVideoPlayer() {
   // The real <video> element. It is null until Preview puts it on the page.
@@ -33,11 +34,17 @@ export function useVideoPlayer() {
   const currentTime = getTimelineTime(clips, videoTime)
   const duration = getTotalSeconds(clips)
 
+  // While the video plays, jump over the parts that were deleted.
+  useSkipDeletedParts(videoRef, clips)
+
   function togglePlay() {
     const video = videoRef.current
-    if (!video) return
+    // Length 0 means there are no clips, so there is nothing to play.
+    if (!video || duration === 0) return
 
     if (video.paused) {
+      // At the end of the timeline? Then start again from the beginning.
+      if (currentTime >= duration - 0.05) moveTo(0)
       video.play()
     } else {
       video.pause()
