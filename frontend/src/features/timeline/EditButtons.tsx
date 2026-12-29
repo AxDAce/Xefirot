@@ -1,5 +1,6 @@
-// The editing buttons above the timeline: Undo, Redo, Split and Delete.
+// The editing buttons above the timeline: Undo, Redo, Split, Merge and Delete.
 
+import { canMerge } from '../../engine/mergeClips'
 import { useProjectStore } from '../../store/useProjectStore'
 
 type EditButtonsProps = {
@@ -18,6 +19,12 @@ function EditButtons({ currentTime }: EditButtonsProps) {
   const redo = useProjectStore((state) => state.redo)
   const splitAt = useProjectStore((state) => state.splitAt)
   const deleteSelectedClip = useProjectStore((state) => state.deleteSelectedClip)
+  const mergeSelectedClip = useProjectStore((state) => state.mergeSelectedClip)
+
+  // true if the selected clip can be joined with the clip on its right side.
+  const mergeIsPossible = useProjectStore(
+    (state) => state.selectedClipId !== null && canMerge(state.clips, state.selectedClipId),
+  )
 
   // true if the user has clicked a clip. Without one, there is nothing to delete.
   const hasSelection = useProjectStore((state) => state.selectedClipId !== null)
@@ -36,6 +43,9 @@ function EditButtons({ currentTime }: EditButtonsProps) {
       </button>
       <button onClick={() => splitAt(currentTime)} className={buttonStyle}>
         Split
+      </button>
+      <button onClick={mergeSelectedClip} disabled={!mergeIsPossible} className={buttonStyle}>
+        Merge
       </button>
       <button onClick={deleteSelectedClip} disabled={!hasSelection} className={buttonStyle}>
         Delete

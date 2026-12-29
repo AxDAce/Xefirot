@@ -7,6 +7,7 @@
 import { create } from 'zustand'
 import type { Clip } from '../engine/clip'
 import { redo, saveChange, undo, type History } from '../engine/history'
+import { canMerge, mergeClips } from '../engine/mergeClips'
 import { splitClip } from '../engine/splitClip'
 import { trimClip, type Edge } from '../engine/trimClip'
 
@@ -25,6 +26,7 @@ type ProjectState = History & {
   splitAt: (time: number) => void
   selectClip: (id: string) => void
   deleteSelectedClip: () => void
+  mergeSelectedClip: () => void
   startTrim: () => void
   trim: (id: string, edge: Edge, time: number, videoDuration: number) => void
   endTrim: () => void
@@ -93,6 +95,18 @@ export const useProjectStore = create<ProjectState>()((set) => ({
       // ...saveChange() = take past, clips and future from it.
       // The selected clip is gone, so now nothing is selected.
       return { ...saveChange(state, newClips), selectedClipId: null }
+    }),
+
+  // Joins the selected clip with the clip on its right side.
+  // Example: 0-8 (selected) and 8-20 -> 0-20
+  mergeSelectedClip: () =>
+    set((state) => {
+      const id = state.selectedClipId
+      // Nothing is selected, or merge is not possible.
+      if (id === null || !canMerge(state.clips, id)) return state
+
+      // The new clip keeps the id of the left one, so it stays selected.
+      return saveChange(state, mergeClips(state.clips, id))
     }),
 
   // One drag of a trim handle has 3 parts:
