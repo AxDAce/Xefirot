@@ -50,7 +50,9 @@ function Timeline({ player }: TimelineProps) {
   }, [player.videoDuration])
 
   // Length 0 means there is no video yet, so there is nothing to draw.
-  if (player.duration === 0) {
+  // We check the ORIGINAL video, not the clips. If the user deletes every clip,
+  // the timeline must stay on the page, because the Undo button is in it.
+  if (player.videoDuration === 0) {
     return <p className="text-zinc-400">Timeline</p>
   }
 

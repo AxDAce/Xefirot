@@ -6,11 +6,13 @@
 
 import { create } from 'zustand'
 import type { Clip } from '../engine/clip'
+import { redo, saveChange, undo, type History } from '../engine/history'
 import { splitClip } from '../engine/splitClip'
 
-type ProjectState = {
-  // DATA: the clips, in the order they play.
-  clips: Clip[]
+// "History &" means: everything that History has, plus the things below.
+// So the store also has: past, clips (in the order they play) and future.
+type ProjectState = History & {
+  // DATA
   // The id of the clip the user clicked, or null if no clip is selected.
   selectedClipId: string | null
 
@@ -19,19 +21,24 @@ type ProjectState = {
   splitAt: (time: number) => void
   selectClip: (id: string) => void
   deleteSelectedClip: () => void
+  undo: () => void
+  redo: () => void
 }
 
 export const useProjectStore = create<ProjectState>()((set) => ({
   // Empty at first, because there is no video yet.
+  past: [],
   clips: [],
+  future: [],
   selectedClipId: null,
 
   // Starts again with ONE clip that shows the whole video.
   // Example: a 20s video -> one clip from 0 to 20.
   // Length 0 means there is no video, so the list is empty.
+  // past and future are emptied too, because they belong to the old video.
   startProject: (duration) => {
     if (duration === 0) {
-      set({ clips: [], selectedClipId: null })
+      set({ past: [], clips: [], future: [], selectedClipId: null })
       return
     }
 
@@ -40,13 +47,21 @@ export const useProjectStore = create<ProjectState>()((set) => ({
     const wholeVideo: Clip = { id: crypto.randomUUID(), videoId: 'A', start: 0, end: duration }
 
     // set() saves the new list, and React updates the components that read it.
-    set({ clips: [wholeVideo], selectedClipId: null })
+    set({ past: [], clips: [wholeVideo], future: [], selectedClipId: null })
   },
 
   // Cuts the clip that is at this time. Example: splitAt(8) cuts at 8 seconds.
   // "state" is the data in the store right now. splitClip makes a new list
-  // from the old one, and we save the new list.
-  splitAt: (time) => set((state) => ({ clips: splitClip(state.clips, time) })),
+  // from the old one. saveChange keeps the old list for undo.
+  splitAt: (time) =>
+    set((state) => {
+      const newClips = splitClip(state.clips, time)
+
+      // Same number of clips = nothing was cut, so there is nothing to undo.
+      if (newClips.length === state.clips.length) return state
+
+      return saveChange(state, newClips)
+    }),
 
   // Remembers which clip the user clicked. Only one clip can be selected.
   selectClip: (id) => set({ selectedClipId: id }),
@@ -55,9 +70,19 @@ export const useProjectStore = create<ProjectState>()((set) => ({
   // filter() makes a new list, and keeps only the clips that pass the test.
   // Example: clips a, b, c and b is selected -> a, c
   deleteSelectedClip: () =>
-    set((state) => ({
-      clips: state.clips.filter((clip) => clip.id !== state.selectedClipId),
+    set((state) => {
+      // Nothing is selected, so there is nothing to delete.
+      if (state.selectedClipId === null) return state
+
+      const newClips = state.clips.filter((clip) => clip.id !== state.selectedClipId)
+
+      // ...saveChange() = take past, clips and future from it.
       // The selected clip is gone, so now nothing is selected.
-      selectedClipId: null,
-    })),
+      return { ...saveChange(state, newClips), selectedClipId: null }
+    }),
+
+  // One step back, and one step forward. The logic is in engine/history.ts.
+  // We remove the selection, because that clip may not exist in the other list.
+  undo: () => set((state) => ({ ...undo(state), selectedClipId: null })),
+  redo: () => set((state) => ({ ...redo(state), selectedClipId: null })),
 }))
