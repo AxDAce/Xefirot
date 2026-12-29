@@ -10,7 +10,8 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { getPercent } from '../../engine/getPercent'
 import { getTimeFromPercent } from '../../engine/getTimeFromPercent'
-import { getSmallestZoom } from '../../engine/zoom'
+import { getTrimGap } from '../../engine/getTrimGap'
+import { getRulerSeconds, getSmallestZoom } from '../../engine/zoom'
 import { useProjectStore } from '../../store/useProjectStore'
 import type { VideoPlayer } from '../preview/useVideoPlayer'
 import ClipBlock from './ClipBlock'
@@ -26,6 +27,8 @@ type TimelineProps = {
 function Timeline({ player }: TimelineProps) {
   // The list of clips from the store. When it changes, the timeline is drawn again.
   const clips = useProjectStore((state) => state.clips)
+  // The clips from before a trim drag, or null if nobody is dragging a handle.
+  const clipsBeforeTrim = useProjectStore((state) => state.clipsBeforeTrim)
 
   // How many pixels one second takes. Example: 20 -> a 30s video is 600 pixels wide.
   // Only the look changes with this number. The video itself never changes.
@@ -44,7 +47,8 @@ function Timeline({ player }: TimelineProps) {
   useEffect(() => {
     const track = trackRef.current
     if (!track || player.videoDuration === 0) return
-    const newSmallestZoom = getSmallestZoom(track.clientWidth, player.videoDuration)
+    // - 16 = the empty space left and right inside the track (p-2 = 8 pixels each).
+    const newSmallestZoom = getSmallestZoom(track.clientWidth - 16, player.videoDuration)
     setSmallestZoom(newSmallestZoom)
     setPixelsPerSecond(newSmallestZoom)
   }, [player.videoDuration])
@@ -56,8 +60,19 @@ function Timeline({ player }: TimelineProps) {
     return <p className="text-zinc-400">Timeline</p>
   }
 
+  // The empty space we show while the user drags a left handle.
+  const gap = getTrimGap(clipsBeforeTrim, clips)
+
+  // Is the playhead after the gap? Then add the gap, so the playhead stays where
+  // it is during the drag. Example: the time is now 22 and the gap is 3 -> 25
+  const isAfterGap = player.currentTime >= gap.place
+  const playheadTime = isAfterGap ? player.currentTime + gap.seconds : player.currentTime
+
   // Where is the playhead? Example: 5s of a 20s video -> 25
-  const playheadPercent = getPercent(player.currentTime, player.duration)
+  const playheadPercent = getPercent(playheadTime, player.duration)
+
+  // The ruler is always as long as the track, or longer if the user zooms in.
+  const rulerSeconds = getRulerSeconds(player.videoDuration, pixelsPerSecond, smallestZoom)
 
   // Moves the video to the place where the mouse (or finger) is.
   function moveToPointer(event: PointerEvent<HTMLDivElement>) {
@@ -109,10 +124,10 @@ function Timeline({ player }: TimelineProps) {
         ref={trackRef}
         className="overflow-x-auto rounded-lg border border-zinc-700 bg-zinc-900 [scrollbar-width:none]"
       >
-        {/* Empty space around the video, so we can see the track behind it.
-            w-max = as wide as the things inside. pr-40 = 160 empty pixels after the video. */}
-        <div className="w-max p-2 pr-40">
-          <Ruler duration={player.duration} pixelsPerSecond={pixelsPerSecond} />
+        {/* p-2 = a little empty space around everything.
+            w-max = as wide as the things inside. The ruler is the widest one. */}
+        <div className="w-max p-2">
+          <Ruler seconds={rulerSeconds} pixelsPerSecond={pixelsPerSecond} />
 
           {/* This box is exactly as long as the video. Example: 30s x 20 = 600 pixels.
               h-10 = 40 pixels tall. This leaves space for captions, voice and music later.
@@ -127,7 +142,14 @@ function Timeline({ player }: TimelineProps) {
             {/* One block for each clip. flex = put them side by side, in order. */}
             <div className="flex h-full">
               {clips.map((clip) => (
-                <ClipBlock key={clip.id} clip={clip} pixelsPerSecond={pixelsPerSecond} />
+                <ClipBlock
+                  key={clip.id}
+                  clip={clip}
+                  pixelsPerSecond={pixelsPerSecond}
+                  videoDuration={player.videoDuration}
+                  // Only the clip after the gap is pushed.
+                  push={clip.id === gap.clipId ? gap.seconds * pixelsPerSecond : 0}
+                />
               ))}
             </div>
 

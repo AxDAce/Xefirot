@@ -7,9 +7,14 @@ import TrimHandle from './TrimHandle'
 type ClipBlockProps = {
   clip: Clip
   pixelsPerSecond: number
+  // The length of the original video. The trim handles need it.
+  videoDuration: number
+  // How many pixels to push the block sideways. It is 0, except while the user
+  // drags the left handle. Then the handle stays under the mouse.
+  push: number
 }
 
-function ClipBlock({ clip, pixelsPerSecond }: ClipBlockProps) {
+function ClipBlock({ clip, pixelsPerSecond, videoDuration, push }: ClipBlockProps) {
   const selectClip = useProjectStore((state) => state.selectClip)
 
   // Is this the clip that the user clicked? true or false.
@@ -34,14 +39,24 @@ function ClipBlock({ clip, pixelsPerSecond }: ClipBlockProps) {
           ? 'border-2 border-white bg-blue-600'
           : 'border border-blue-400 bg-blue-800 hover:bg-blue-700'
       }`}
-      style={{ width: seconds * pixelsPerSecond }}
+      style={{ width: seconds * pixelsPerSecond, marginLeft: push }}
     >
       {/* Only the selected clip has handles, one on each edge.
           <> </> = a group. It lets us put two things after &&. */}
       {isSelected && (
         <>
-          <TrimHandle edge="start" />
-          <TrimHandle edge="end" />
+          <TrimHandle
+            clip={clip}
+            edge="start"
+            pixelsPerSecond={pixelsPerSecond}
+            videoDuration={videoDuration}
+          />
+          <TrimHandle
+            clip={clip}
+            edge="end"
+            pixelsPerSecond={pixelsPerSecond}
+            videoDuration={videoDuration}
+          />
         </>
       )}
     </div>

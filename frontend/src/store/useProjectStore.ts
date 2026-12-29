@@ -8,6 +8,7 @@ import { create } from 'zustand'
 import type { Clip } from '../engine/clip'
 import { redo, saveChange, undo, type History } from '../engine/history'
 import { splitClip } from '../engine/splitClip'
+import { trimClip, type Edge } from '../engine/trimClip'
 
 // "History &" means: everything that History has, plus the things below.
 // So the store also has: past, clips (in the order they play) and future.
@@ -15,12 +16,18 @@ type ProjectState = History & {
   // DATA
   // The id of the clip the user clicked, or null if no clip is selected.
   selectedClipId: string | null
+  // The clips from before the user started to drag a trim handle.
+  // null = nobody is dragging a handle right now.
+  clipsBeforeTrim: Clip[] | null
 
   // ACTIONS: the functions that change the data.
   startProject: (duration: number) => void
   splitAt: (time: number) => void
   selectClip: (id: string) => void
   deleteSelectedClip: () => void
+  startTrim: () => void
+  trim: (id: string, edge: Edge, time: number, videoDuration: number) => void
+  endTrim: () => void
   undo: () => void
   redo: () => void
 }
@@ -31,6 +38,7 @@ export const useProjectStore = create<ProjectState>()((set) => ({
   clips: [],
   future: [],
   selectedClipId: null,
+  clipsBeforeTrim: null,
 
   // Starts again with ONE clip that shows the whole video.
   // Example: a 20s video -> one clip from 0 to 20.
@@ -38,7 +46,7 @@ export const useProjectStore = create<ProjectState>()((set) => ({
   // past and future are emptied too, because they belong to the old video.
   startProject: (duration) => {
     if (duration === 0) {
-      set({ past: [], clips: [], future: [], selectedClipId: null })
+      set({ past: [], clips: [], future: [], selectedClipId: null, clipsBeforeTrim: null })
       return
     }
 
@@ -47,7 +55,13 @@ export const useProjectStore = create<ProjectState>()((set) => ({
     const wholeVideo: Clip = { id: crypto.randomUUID(), videoId: 'A', start: 0, end: duration }
 
     // set() saves the new list, and React updates the components that read it.
-    set({ past: [], clips: [wholeVideo], future: [], selectedClipId: null })
+    set({
+      past: [],
+      clips: [wholeVideo],
+      future: [],
+      selectedClipId: null,
+      clipsBeforeTrim: null,
+    })
   },
 
   // Cuts the clip that is at this time. Example: splitAt(8) cuts at 8 seconds.
@@ -81,8 +95,39 @@ export const useProjectStore = create<ProjectState>()((set) => ({
       return { ...saveChange(state, newClips), selectedClipId: null }
     }),
 
+  // One drag of a trim handle has 3 parts:
+  //   press    startTrim   remember the clips from before the drag
+  //   move     trim        runs many times, saves nothing for undo
+  //   let go   endTrim     saves ONE undo step for the whole drag
+  startTrim: () => set((state) => ({ clipsBeforeTrim: state.clips })),
+
+  // Example: trim('b', 'start', 10, 20) -> clip b now starts at 10.
+  trim: (id, edge, time, videoDuration) =>
+    set((state) => {
+      // The drag was stopped, for example by an undo.
+      if (state.clipsBeforeTrim === null) return state
+      return { clips: trimClip(state.clips, id, edge, time, videoDuration) }
+    }),
+
+  endTrim: () =>
+    set((state) => {
+      const before = state.clipsBeforeTrim
+      if (before === null) return state
+
+      // Is any clip different now? If the user only clicked the handle,
+      // nothing changed, so there is nothing to undo.
+      const hasChanged = state.clips.some(
+        (clip, index) => clip.start !== before[index]?.start || clip.end !== before[index]?.end,
+      )
+      if (!hasChanged) return { clipsBeforeTrim: null }
+
+      // saveChange puts "clips" into past. We want the list from BEFORE the drag
+      // there, so we give it that list as the old one.
+      return { ...saveChange({ ...state, clips: before }, state.clips), clipsBeforeTrim: null }
+    }),
+
   // One step back, and one step forward. The logic is in engine/history.ts.
   // We remove the selection, because that clip may not exist in the other list.
-  undo: () => set((state) => ({ ...undo(state), selectedClipId: null })),
-  redo: () => set((state) => ({ ...redo(state), selectedClipId: null })),
+  undo: () => set((state) => ({ ...undo(state), selectedClipId: null, clipsBeforeTrim: null })),
+  redo: () => set((state) => ({ ...redo(state), selectedClipId: null, clipsBeforeTrim: null })),
 }))
