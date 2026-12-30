@@ -20,14 +20,15 @@ Time: about 20 days, 5-6 hours a day. Windows.
 - Trim, split, merge (rejoin pieces of a split), undo/redo, captions, simple zoom, volume/mute, add a song.
 - Timeline zoom: a slider makes the clips look longer or shorter. It never changes the video.
 - Combine two or more videos: "Add video" puts the new one at the end of the timeline. Export gives one MP4.
-- Output 9:16 or 16:9, crop or black bars. Export MP4.
+- Output 9:16 or 16:9, with black bars if the shape is different. Starts with the shape of the first video. Export MP4.
 - AI finds unnecessary pauses (keeps useful ones, e.g. before a punchline).
   Suggestions only: I accept or reject each one.
 - Guests can use the demo and export without login. Google sign-in saves projects.
 - Video files stay on the user's device.
 
 ## Not in version 1
-Docs pages, templates, motion presets, photos, beat sync, split-screen compare, dragging clips to change their order.
+Docs pages, templates, motion presets, photos, beat sync, split-screen compare, dragging clips to change their order,
+cropping the picture to fill the shape (add later).
 
 ## Rules
 - No video editor SDK or prebuilt editing engine.
