@@ -9,6 +9,7 @@ import { useRef, useState, type SyntheticEvent } from 'react'
 import { getTimelineTime } from '../../engine/getTimelineTime'
 import { getVideoTime } from '../../engine/getVideoTime'
 import { getTotalSeconds } from '../../engine/parts'
+import { getVideosLength } from '../../engine/video'
 import { useProjectStore } from '../../store/useProjectStore'
 import { useSkipDeletedParts } from './useSkipDeletedParts'
 
@@ -18,14 +19,14 @@ export function useVideoPlayer() {
 
   const [isPlaying, setIsPlaying] = useState(false)
 
-  // The time and the length of the ORIGINAL video, in seconds.
-  // Example: videoTime 22, videoDuration 40.
+  // The time of the ORIGINAL video, in seconds. Example: 22
   const [videoTime, setVideoTime] = useState(0)
-  const [videoDuration, setVideoDuration] = useState(0)
 
-  // The function from the store that makes the first clip.
-  const startProject = useProjectStore((state) => state.startProject)
+  const videos = useProjectStore((state) => state.videos)
   const clips = useProjectStore((state) => state.clips)
+
+  // The length of all the ORIGINAL videos together. Example: 20s and 15s -> 35
+  const videoDuration = getVideosLength(videos)
 
   // The time and the length on the TIMELINE. This is what the user sees.
   // We calculate them from the clips, so they are correct after every edit.
@@ -75,20 +76,7 @@ export function useVideoPlayer() {
     // The old video was removed, for example because the user chose another one.
     onEmptied: () => {
       setIsPlaying(false)
-      // Remove the length and the clips of the old video.
-      setVideoDuration(0)
-      startProject(0)
-    },
-
-    // Runs once for every new video, when the browser has read its details.
-    // We save the length and make the first clip here.
-    // Example: a 20s video -> one clip from 0 to 20.
-    onLoadedMetadata: (event: SyntheticEvent<HTMLVideoElement>) => {
-      const seconds = event.currentTarget.duration
-      // Some files don't say how long they are. Then we use 0.
-      const newDuration = Number.isFinite(seconds) ? seconds : 0
-      setVideoDuration(newDuration)
-      startProject(newDuration)
+      setVideoTime(0)
     },
 
     // Runs about 4 times every second while the video plays.

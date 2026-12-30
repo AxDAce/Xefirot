@@ -1,4 +1,4 @@
-// Tests for trim and undo in the store. Run them with: npm test
+// Tests for the store: trim, undo and adding a video. Run them with: npm test
 
 import { beforeEach, expect, test } from 'vitest'
 import { useProjectStore } from './useProjectStore'
@@ -7,7 +7,9 @@ import { useProjectStore } from './useProjectStore'
 const store = () => useProjectStore.getState()
 
 // Before every test: a new 20s video, so the tests don't change each other.
-beforeEach(() => store().startProject(20))
+// The file is empty, because the store never looks inside it.
+const file = new File([], 'test.mp4')
+beforeEach(() => store().startProject(file, 20))
 
 test('one drag is one undo step', () => {
   const id = store().clips[0].id
@@ -31,4 +33,20 @@ test('a click on a handle without moving it adds no undo step', () => {
   store().startTrim()
   store().endTrim()
   expect(store().past.length).toBe(0)
+})
+
+test('a new video goes to the end', () => {
+  store().addVideo(file, 15)
+  expect(store().videos.map((video) => video.start)).toEqual([0, 20])
+  expect(store().clips.map((clip) => [clip.start, clip.end])).toEqual([[0, 20], [20, 35]])
+  // The two clips come from different videos.
+  expect(store().clips[0].videoId).not.toBe(store().clips[1].videoId)
+})
+
+test('undo removes the added video from the timeline, and redo brings it back', () => {
+  store().addVideo(file, 15)
+  store().undo()
+  expect(store().clips.length).toBe(1)
+  store().redo()
+  expect(store().clips.length).toBe(2)
 })

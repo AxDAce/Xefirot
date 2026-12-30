@@ -10,11 +10,14 @@ import { redo, saveChange, undo, type History } from '../engine/history'
 import { canMerge, mergeClips } from '../engine/mergeClips'
 import { splitClip } from '../engine/splitClip'
 import { trimClip, type Edge } from '../engine/trimClip'
+import { getVideosLength, type Video } from '../engine/video'
 
 // "History &" means: everything that History has, plus the things below.
 // So the store also has: past, clips (in the order they play) and future.
 type ProjectState = History & {
   // DATA
+  // The video files of this project, in the order the user added them.
+  videos: Video[]
   // The id of the clip the user clicked, or null if no clip is selected.
   selectedClipId: string | null
   // The clips from before the user started to drag a trim handle.
@@ -22,7 +25,8 @@ type ProjectState = History & {
   clipsBeforeTrim: Clip[] | null
 
   // ACTIONS: the functions that change the data.
-  startProject: (duration: number) => void
+  startProject: (file: File, duration: number) => void
+  addVideo: (file: File, duration: number) => void
   splitAt: (time: number) => void
   selectClip: (id: string) => void
   deleteSelectedClip: () => void
@@ -34,37 +38,59 @@ type ProjectState = History & {
   redo: () => void
 }
 
+// Makes one clip that shows a whole video.
+// crypto.randomUUID() makes a random id that is different every time.
+// Example: a video that starts at 20 and is 15s long -> clip 20-35
+function makeClip(video: Video): Clip {
+  return {
+    id: crypto.randomUUID(),
+    videoId: video.id,
+    start: video.start,
+    end: video.start + video.duration,
+  }
+}
+
 export const useProjectStore = create<ProjectState>()((set) => ({
   // Empty at first, because there is no video yet.
+  videos: [],
   past: [],
   clips: [],
   future: [],
   selectedClipId: null,
   clipsBeforeTrim: null,
 
-  // Starts again with ONE clip that shows the whole video.
+  // Starts a new project with ONE video and ONE clip that shows all of it.
   // Example: a 20s video -> one clip from 0 to 20.
-  // Length 0 means there is no video, so the list is empty.
-  // past and future are emptied too, because they belong to the old video.
-  startProject: (duration) => {
-    if (duration === 0) {
-      set({ past: [], clips: [], future: [], selectedClipId: null, clipsBeforeTrim: null })
-      return
-    }
+  // past and future are emptied too, because they belong to the old project.
+  startProject: (file, duration) => {
+    const video: Video = { id: crypto.randomUUID(), file, start: 0, duration }
 
-    // crypto.randomUUID() makes a random id that is different every time.
-    // For now there is only one video, so we simply call it "A".
-    const wholeVideo: Clip = { id: crypto.randomUUID(), videoId: 'A', start: 0, end: duration }
-
-    // set() saves the new list, and React updates the components that read it.
     set({
+      videos: [video],
       past: [],
-      clips: [wholeVideo],
+      // Length 0 means the browser can't read the video, so there is no clip.
+      clips: duration === 0 ? [] : [makeClip(video)],
       future: [],
       selectedClipId: null,
       clipsBeforeTrim: null,
     })
   },
+
+  // Puts another video at the end of the timeline.
+  // Example: there is a 20s video, and we add a 15s video.
+  //   The new video starts at 20, and its clip is 20-35.
+  addVideo: (file, duration) =>
+    set((state) => {
+      const start = getVideosLength(state.videos)
+      const video: Video = { id: crypto.randomUUID(), file, start, duration }
+
+      return {
+        // saveChange = undo can remove the new clip again. The file stays in
+        // videos, because redo needs it.
+        ...saveChange(state, [...state.clips, makeClip(video)]),
+        videos: [...state.videos, video],
+      }
+    }),
 
   // Cuts the clip that is at this time. Example: splitAt(8) cuts at 8 seconds.
   // "state" is the data in the store right now. splitClip makes a new list
