@@ -9,8 +9,9 @@
 //   +--------------------------------+
 
 import { useState } from 'react'
+import { getShape } from './engine/shape'
 import ChooseVideo from './features/preview/ChooseVideo'
-import { getVideoDuration } from './features/preview/getVideoDuration'
+import { getVideoInfo } from './features/preview/getVideoInfo'
 import Preview from './features/preview/Preview'
 import { useVideoPlayer } from './features/preview/useVideoPlayer'
 import Timeline from './features/timeline/Timeline'
@@ -29,16 +30,19 @@ function Editor() {
   const player = useVideoPlayer()
 
   // Runs for "Choose video" and "Change video". It starts a new project.
-  // await = wait until the browser has read how long the video is.
+  // await = wait until the browser has read the length and size of the video.
   async function openVideo(file: File) {
     setAddError('')
-    startProject(file, await getVideoDuration(file))
+    const { duration, width, height } = await getVideoInfo(file)
+    // The first video decides the shape. Example: 1080 x 1920 -> '9:16'
+    startProject(file, duration, getShape(width, height))
     player.reset()
   }
 
   // Runs for "Add video". The new video goes to the end of the timeline.
   async function addToEnd(file: File) {
-    const duration = await getVideoDuration(file)
+    // We don't need the size here, because the project already has a shape.
+    const { duration } = await getVideoInfo(file)
     if (duration === 0) {
       setAddError(`${file.name} cannot be added.`)
       return

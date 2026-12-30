@@ -8,6 +8,7 @@ import { create } from 'zustand'
 import type { Clip } from '../engine/clip'
 import { redo, saveChange, undo, type History } from '../engine/history'
 import { canMerge, mergeClips } from '../engine/mergeClips'
+import type { Shape } from '../engine/shape'
 import { splitClip } from '../engine/splitClip'
 import { trimClip, type Edge } from '../engine/trimClip'
 import { getVideosLength, type Video } from '../engine/video'
@@ -18,6 +19,8 @@ type ProjectState = History & {
   // DATA
   // The video files of this project, in the order the user added them.
   videos: Video[]
+  // The shape of the finished video: '16:9' or '9:16'. Undo doesn't change it.
+  shape: Shape
   // The id of the clip the user clicked, or null if no clip is selected.
   selectedClipId: string | null
   // The clips from before the user started to drag a trim handle.
@@ -25,7 +28,7 @@ type ProjectState = History & {
   clipsBeforeTrim: Clip[] | null
 
   // ACTIONS: the functions that change the data.
-  startProject: (file: File, duration: number) => void
+  startProject: (file: File, duration: number, shape: Shape) => void
   addVideo: (file: File, duration: number) => void
   splitAt: (time: number) => void
   selectClip: (id: string) => void
@@ -53,6 +56,7 @@ function makeClip(video: Video): Clip {
 export const useProjectStore = create<ProjectState>()((set) => ({
   // Empty at first, because there is no video yet.
   videos: [],
+  shape: '16:9',
   past: [],
   clips: [],
   future: [],
@@ -62,11 +66,12 @@ export const useProjectStore = create<ProjectState>()((set) => ({
   // Starts a new project with ONE video and ONE clip that shows all of it.
   // Example: a 20s video -> one clip from 0 to 20.
   // past and future are emptied too, because they belong to the old project.
-  startProject: (file, duration) => {
+  startProject: (file, duration, shape) => {
     const video: Video = { id: crypto.randomUUID(), file, start: 0, duration }
 
     set({
       videos: [video],
+      shape,
       past: [],
       // Length 0 means the browser can't read the video, so there is no clip.
       clips: duration === 0 ? [] : [makeClip(video)],

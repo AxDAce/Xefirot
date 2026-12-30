@@ -9,7 +9,7 @@ const store = () => useProjectStore.getState()
 // Before every test: a new 20s video, so the tests don't change each other.
 // The file is empty, because the store never looks inside it.
 const file = new File([], 'test.mp4')
-beforeEach(() => store().startProject(file, 20))
+beforeEach(() => store().startProject(file, 20, '9:16'))
 
 test('one drag is one undo step', () => {
   const id = store().clips[0].id
@@ -41,6 +41,14 @@ test('a new video goes to the end', () => {
   expect(store().clips.map((clip) => [clip.start, clip.end])).toEqual([[0, 20], [20, 35]])
   // The two clips come from different videos.
   expect(store().clips[0].videoId).not.toBe(store().clips[1].videoId)
+})
+
+test('adding a video and undo do not change the shape', () => {
+  expect(store().shape).toBe('9:16')
+  store().addVideo(file, 15)
+  expect(store().shape).toBe('9:16')
+  store().undo()
+  expect(store().shape).toBe('9:16')
 })
 
 test('undo removes the added video from the timeline, and redo brings it back', () => {
