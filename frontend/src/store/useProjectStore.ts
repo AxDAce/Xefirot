@@ -32,7 +32,7 @@ type ProjectState = History & {
   deleteSelectedClip: () => void
   mergeSelectedClip: () => void
   startTrim: () => void
-  trim: (id: string, edge: Edge, time: number, videoDuration: number) => void
+  trim: (id: string, edge: Edge, time: number) => void
   endTrim: () => void
   undo: () => void
   redo: () => void
@@ -141,12 +141,19 @@ export const useProjectStore = create<ProjectState>()((set) => ({
   //   let go   endTrim     saves ONE undo step for the whole drag
   startTrim: () => set((state) => ({ clipsBeforeTrim: state.clips })),
 
-  // Example: trim('b', 'start', 10, 20) -> clip b now starts at 10.
-  trim: (id, edge, time, videoDuration) =>
+  // Example: trim('b', 'start', 10) -> clip b now starts at 10.
+  trim: (id, edge, time) =>
     set((state) => {
       // The drag was stopped, for example by an undo.
       if (state.clipsBeforeTrim === null) return state
-      return { clips: trimClip(state.clips, id, edge, time, videoDuration) }
+
+      // Find the clip, and then the video it comes from. trimClip needs the video,
+      // because the clip can't become longer than its own file.
+      const clip = state.clips.find((clip) => clip.id === id)
+      const video = state.videos.find((video) => video.id === clip?.videoId)
+      if (!video) return state
+
+      return { clips: trimClip(state.clips, id, edge, time, video) }
     }),
 
   endTrim: () =>

@@ -14,11 +14,9 @@ type TrimHandleProps = {
   // Which edge of the clip this handle is on: 'start' (left) or 'end' (right).
   edge: Edge
   pixelsPerSecond: number
-  // The length of the ORIGINAL video. The clip can't go past it.
-  videoDuration: number
 }
 
-function TrimHandle({ clip, edge, pixelsPerSecond, videoDuration }: TrimHandleProps) {
+function TrimHandle({ clip, edge, pixelsPerSecond }: TrimHandleProps) {
   const startTrim = useProjectStore((state) => state.startTrim)
   const trim = useProjectStore((state) => state.trim)
   const endTrim = useProjectStore((state) => state.endTrim)
@@ -59,7 +57,7 @@ function TrimHandle({ clip, edge, pixelsPerSecond, videoDuration }: TrimHandlePr
     const seconds = pixels / pixelsPerSecond
 
     // Example: the edge was at 8, and we moved 2 seconds -> 10
-    trim(clip.id, edge, dragStart.current.time + seconds, videoDuration)
+    trim(clip.id, edge, dragStart.current.time + seconds)
   }
 
   return (

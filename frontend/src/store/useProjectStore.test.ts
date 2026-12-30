@@ -16,9 +16,9 @@ test('one drag is one undo step', () => {
 
   // One drag calls trim many times.
   store().startTrim()
-  store().trim(id, 'start', 1, 20)
-  store().trim(id, 'start', 2, 20)
-  store().trim(id, 'start', 3, 20)
+  store().trim(id, 'start', 1)
+  store().trim(id, 'start', 2)
+  store().trim(id, 'start', 3)
   store().endTrim()
   expect(store().clips[0].start).toBe(3)
 

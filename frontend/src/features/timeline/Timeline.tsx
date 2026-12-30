@@ -146,7 +146,6 @@ function Timeline({ player }: TimelineProps) {
                   key={clip.id}
                   clip={clip}
                   pixelsPerSecond={pixelsPerSecond}
-                  videoDuration={player.videoDuration}
                   // Only the clip after the gap is pushed.
                   push={clip.id === gap.clipId ? gap.seconds * pixelsPerSecond : 0}
                 />
