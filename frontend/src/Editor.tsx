@@ -33,6 +33,7 @@ function Editor() {
   async function openVideo(file: File) {
     setAddError('')
     startProject(file, await getVideoDuration(file))
+    player.reset()
   }
 
   // Runs for "Add video". The new video goes to the end of the timeline.
@@ -79,8 +80,7 @@ function Editor() {
         <main className="flex min-w-0 flex-1 items-center justify-center p-4">
           {/* Is there a video? Yes: show it. No: show the button. */}
           {videos.length > 0 ? (
-            // For now, the preview plays only the first video.
-            <Preview file={videos[0].file} player={player} />
+            <Preview videos={videos} player={player} />
           ) : (
             <ChooseVideo label="Choose video" setFile={openVideo} />
           )}

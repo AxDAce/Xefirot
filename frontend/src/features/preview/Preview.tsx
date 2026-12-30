@@ -1,24 +1,26 @@
-// Shows the chosen video on a canvas.
+// Shows the videos on a canvas.
 //
-//   hidden <video>  -> opens the file, plays it and makes the sound
-//   <canvas>        -> what you see. We draw the picture on it ourselves.
+//   hidden <video>s  -> open the files, play them and make the sound
+//   <canvas>         -> what you see. We draw the picture on it ourselves.
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { Video } from '../../engine/video'
 import { drawFrame } from '../../render/drawFrame'
 import { getOutputSize } from '../../render/getOutputSize'
 import { canPlaySound } from './canPlaySound'
 import Controls from './Controls'
+import HiddenVideo from './HiddenVideo'
 import type { VideoPlayer } from './useVideoPlayer'
 
 type PreviewProps = {
-  file: File
-  // The time, the play state and the video ref. It comes from Editor.tsx.
+  videos: Video[]
+  // The time, the play state and the <video> elements. It comes from Editor.tsx.
   player: VideoPlayer
 }
 
-function Preview({ file, player }: PreviewProps) {
-  // Take the video ref out of player, so we can write videoRef, not player.videoRef.
-  const { videoRef } = player
+function Preview({ videos, player }: PreviewProps) {
+  // Take these two out of player. They are refs, so they never change.
+  const { elements, activeId } = player
 
   // useRef gives us the real HTML element, so we can use it in our code.
   // It is null at first, until React puts the element on the page.
@@ -30,91 +32,74 @@ function Preview({ file, player }: PreviewProps) {
   // false = show a warning that the sound does not work.
   const [soundWorks, setSoundWorks] = useState(true)
 
-  // This runs when the page first shows Preview, and again when "file" changes.
+  // Checks the sound of all files, every time the list of videos changes.
   useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
+    // The check takes a moment. If the list changes before it finishes,
+    // the answer is for the OLD list, so we must ignore it.
+    let isOldList = false
 
-    // Make a temporary address for the file, and give it to the video.
-    const url = URL.createObjectURL(file)
-    video.src = url
-
-    // Cleanup: when the file changes, we don't need the old address any more.
-    return () => URL.revokeObjectURL(url)
-  }, [file, videoRef])
-
-  // Checks the sound every time a new file is chosen.
-  useEffect(() => {
-    // The check takes a moment. If the user chooses another file before it
-    // finishes, the answer is for the OLD file, so we must ignore it.
-    let isOldFile = false
-
-    canPlaySound(file).then((answer) => {
-      if (!isOldFile) setSoundWorks(answer)
+    // Promise.all = wait for all the answers. Example: [true, false]
+    Promise.all(videos.map((video) => canPlaySound(video.file))).then((answers) => {
+      // every = are all of them true?
+      if (!isOldList) setSoundWorks(answers.every((answer) => answer))
     })
 
     return () => {
-      isOldFile = true
+      isOldList = true
     }
-  }, [file])
+  }, [videos])
 
-  // Keeps the canvas up to date while the video plays.
-  useEffect(() => {
-    const video = videoRef.current
-    if (!video) return
+  // Draws the picture that this video is showing right now.
+  // useCallback = keep the same function after every render, so HiddenVideo
+  // doesn't have to start again each time.
+  const drawPicture = useCallback(
+    (videoId: string) => {
+      // Only the active video is drawn. The others are waiting.
+      if (videoId !== activeId.current) return
 
-    // requestVideoFrameCallback means: "call my function when the video has
-    // a new picture". It calls it only ONCE, so we ask again every time.
-    const onNewPicture = () => {
-      drawPicture()
-      requestId = video.requestVideoFrameCallback(onNewPicture)
-    }
-    let requestId = video.requestVideoFrameCallback(onNewPicture)
+      const video = elements.current.get(videoId)
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      if (!video || !canvas || !ctx) return
 
-    // Cleanup: stop asking when Preview is removed from the page.
-    return () => video.cancelVideoFrameCallback(requestId)
-  }, [videoRef]) // videoRef never changes, so this starts only once.
+      // Width 0 means the browser found no picture that it can show.
+      if (video.videoWidth === 0) {
+        setError('This browser cannot show the picture of this video.')
+        return
+      }
 
-  // Draws the picture that the hidden video is showing right now.
-  function drawPicture() {
-    const video = videoRef.current
-    const canvas = canvasRef.current
-    const ctx = canvas?.getContext('2d')
-    if (!video || !canvas || !ctx) return
+      // Use the same size as the export, so both look the same.
+      const { width, height } = getOutputSize(video.videoWidth, video.videoHeight)
+      // Change the canvas only if the size is different. Doing it for every
+      // picture would be extra work, because it also clears the canvas.
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
 
-    // Width 0 means the browser found no picture that it can show.
-    if (video.videoWidth === 0) {
-      setError('This browser cannot show the picture of this video.')
-      return
-    }
+      // '' = no caption yet.
+      drawFrame(ctx, video, '', width, height)
+      setError('')
+    },
+    [elements, activeId],
+  )
 
-    // Use the same size as the export, so both look the same.
-    const { width, height } = getOutputSize(video.videoWidth, video.videoHeight)
-    // Change the canvas only if the size is different. Doing it for every
-    // picture would be extra work, because it also clears the canvas.
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width
-      canvas.height = height
-    }
-
-    // '' = no caption yet.
-    drawFrame(ctx, video, '', width, height)
-    setError('')
+  function showFileError() {
+    setError('This file cannot be opened. Please try another video.')
   }
 
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3">
-      {/* onLoadedData runs when the first picture is ready.
-          onError runs when the browser cannot open the file. */}
-      <video
-        ref={videoRef}
-        className="hidden"
-        preload="auto"
-        onLoadedData={drawPicture}
-        // Put onPlay, onPause, onTimeUpdate and the others here.
-        {...player.videoEvents}
-        onError={() => setError('This file cannot be opened. Please try another video.')}
-      />
+      {/* One hidden <video> for every file. Only the active one is drawn. */}
+      {videos.map((video) => (
+        <HiddenVideo
+          key={video.id}
+          video={video}
+          player={player}
+          drawPicture={drawPicture}
+          onError={showFileError}
+        />
+      ))}
 
       {error && <p className="text-red-400">{error}</p>}
 
@@ -128,7 +113,7 @@ function Preview({ file, player }: PreviewProps) {
       {/* Show this only if the video opened, but its sound does not work. */}
       {!error && !soundWorks && (
         <p className="text-sm text-amber-400">
-          This browser can't play the sound of this video. Export will not work with it.
+          This browser can't play the sound of one of the videos. Export will not work with it.
         </p>
       )}
 
