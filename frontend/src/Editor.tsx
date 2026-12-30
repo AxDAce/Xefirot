@@ -80,8 +80,9 @@ function Editor() {
       {/* The middle row. flex-1 = take all the height that is left.
           min-h-0 = allow it to shrink, so the timeline is never pushed out. */}
       <div className="flex min-h-0 flex-1">
-        {/* flex-1 here = take all the width that the chat does not use. */}
-        <main className="flex min-w-0 flex-1 items-center justify-center p-4">
+        {/* flex-1 here = take all the width that the chat does not use.
+            bg-zinc-800 = dark grey, so we can see where the black bars are. */}
+        <main className="flex min-w-0 flex-1 items-center justify-center bg-zinc-800 p-4">
           {/* Is there a video? Yes: show it. No: show the button. */}
           {videos.length > 0 ? (
             <Preview videos={videos} player={player} />

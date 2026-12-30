@@ -162,7 +162,8 @@ export async function exportVideo(
         if (end <= start) continue
 
         // Draw the picture on the canvas, and the text on top of it.
-        drawFrame(ctx, frame.canvas, text, width, height)
+        // The picture already has the size of the canvas, so there are no black bars.
+        drawFrame(ctx, { image: frame.canvas, width, height }, text, width, height)
 
         // Where does this frame go in the NEW video?
         // Example: the frame at 4.5s goes to 2.5s.

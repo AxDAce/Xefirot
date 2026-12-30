@@ -4,9 +4,10 @@
 //   <canvas>         -> what you see. We draw the picture on it ourselves.
 
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { getCanvasSize } from '../../engine/shape'
 import type { Video } from '../../engine/video'
 import { drawFrame } from '../../render/drawFrame'
-import { getOutputSize } from '../../render/getOutputSize'
+import { useProjectStore } from '../../store/useProjectStore'
 import { canPlaySound } from './canPlaySound'
 import Controls from './Controls'
 import HiddenVideo from './HiddenVideo'
@@ -21,6 +22,9 @@ type PreviewProps = {
 function Preview({ videos, player }: PreviewProps) {
   // Take these two out of player. They are refs, so they never change.
   const { elements, activeId } = player
+
+  // The shape of the finished video: '16:9' or '9:16'.
+  const shape = useProjectStore((state) => state.shape)
 
   // useRef gives us the real HTML element, so we can use it in our code.
   // It is null at first, until React puts the element on the page.
@@ -68,8 +72,8 @@ function Preview({ videos, player }: PreviewProps) {
         return
       }
 
-      // Use the same size as the export, so both look the same.
-      const { width, height } = getOutputSize(video.videoWidth, video.videoHeight)
+      // The canvas has the shape of the project, not the shape of this video.
+      const { width, height } = getCanvasSize(shape)
       // Change the canvas only if the size is different. Doing it for every
       // picture would be extra work, because it also clears the canvas.
       if (canvas.width !== width || canvas.height !== height) {
@@ -77,11 +81,13 @@ function Preview({ videos, player }: PreviewProps) {
         canvas.height = height
       }
 
+      // The picture, with its real size. drawFrame adds black bars if needed.
+      const picture = { image: video, width: video.videoWidth, height: video.videoHeight }
       // '' = no caption yet.
-      drawFrame(ctx, video, '', width, height)
+      drawFrame(ctx, picture, '', width, height)
       setError('')
     },
-    [elements, activeId],
+    [elements, activeId, shape],
   )
 
   function showFileError() {
