@@ -90,6 +90,16 @@ function Preview({ videos, player }: PreviewProps) {
     [elements, activeId, shape],
   )
 
+  // Draws again when the shape changes. A paused video sends no new pictures,
+  // so without this, the 16:9 and 9:16 buttons would do nothing until you play.
+  // (A new shape makes a new drawPicture, and that makes this effect run.)
+  useEffect(() => {
+    const id = activeId.current
+    const video = elements.current.get(id ?? '')
+    // readyState 2 or more = the video has a picture that we can draw.
+    if (id && video && video.readyState >= 2) drawPicture(id)
+  }, [drawPicture, activeId, elements])
+
   function showFileError() {
     setError('This file cannot be opened. Please try another video.')
   }

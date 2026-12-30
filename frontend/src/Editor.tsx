@@ -13,6 +13,7 @@ import { getShape } from './engine/shape'
 import ChooseVideo from './features/preview/ChooseVideo'
 import { getVideoInfo } from './features/preview/getVideoInfo'
 import Preview from './features/preview/Preview'
+import ShapeButtons from './features/preview/ShapeButtons'
 import { useVideoPlayer } from './features/preview/useVideoPlayer'
 import Timeline from './features/timeline/Timeline'
 import { useProjectStore } from './store/useProjectStore'
@@ -70,6 +71,7 @@ function Editor() {
               {names} ({(bytes / 1_000_000).toFixed(1)} MB)
             </p>
             {addError && <p className="shrink-0 text-sm text-red-400">{addError}</p>}
+            <ShapeButtons />
             {/* Only if the first video works. Its length is 0 if it can't be opened. */}
             {player.videoDuration > 0 && <ChooseVideo label="Add video" setFile={addToEnd} />}
             <ChooseVideo label="Change video" setFile={openVideo} />

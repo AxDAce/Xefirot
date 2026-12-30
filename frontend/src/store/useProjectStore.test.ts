@@ -51,6 +51,14 @@ test('adding a video and undo do not change the shape', () => {
   expect(store().shape).toBe('9:16')
 })
 
+test('setShape changes the shape, but not the clips or undo', () => {
+  const clips = store().clips
+  store().setShape('16:9')
+  expect(store().shape).toBe('16:9')
+  expect(store().clips).toBe(clips)
+  expect(store().past.length).toBe(0)
+})
+
 test('undo removes the added video from the timeline, and redo brings it back', () => {
   store().addVideo(file, 15)
   store().undo()

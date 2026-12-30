@@ -30,6 +30,7 @@ type ProjectState = History & {
   // ACTIONS: the functions that change the data.
   startProject: (file: File, duration: number, shape: Shape) => void
   addVideo: (file: File, duration: number) => void
+  setShape: (shape: Shape) => void
   splitAt: (time: number) => void
   selectClip: (id: string) => void
   deleteSelectedClip: () => void
@@ -96,6 +97,10 @@ export const useProjectStore = create<ProjectState>()((set) => ({
         videos: [...state.videos, video],
       }
     }),
+
+  // Changes the shape of the finished video. Example: setShape('9:16')
+  // We don't use saveChange, because undo is only for the clips.
+  setShape: (shape) => set({ shape }),
 
   // Cuts the clip that is at this time. Example: splitAt(8) cuts at 8 seconds.
   // "state" is the data in the store right now. splitClip makes a new list
