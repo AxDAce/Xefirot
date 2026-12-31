@@ -5,15 +5,6 @@
 // Example: { start: 4, end: 6 } means "keep from 4s to 6s".
 export type Part = { start: number; end: number }
 
-// Fixes the parts if the video is too short.
-// Example for a 5s video: 4-6 becomes 4-5.
-// Example for a 3s video: 4-6 becomes 4-3, so filter removes it.
-export function getUsableParts(parts: Part[], videoEnd: number): Part[] {
-  return parts
-    .map((part) => ({ start: part.start, end: Math.min(part.end, videoEnd) }))
-    .filter((part) => part.end > part.start)
-}
-
 // Adds up the length of all parts. The 0 at the end is where "sum" starts.
 // Example: 0-2 and 4-6 give 2 + 2 = 4 seconds.
 export function getTotalSeconds(parts: Part[]): number {
