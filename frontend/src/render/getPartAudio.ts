@@ -1,7 +1,8 @@
 // This file gets the sound of ONE part of the video.
 //
 // IN:  the sound track, and a part like { start: 4, end: 6 }
-// OUT: one piece of sound that is exactly as long as the part (here 2 seconds)
+// OUT: one piece of sound that is exactly as long as the part (here 2 seconds).
+//      It is always 48000 and stereo, so all the parts fit together in one MP4.
 //
 // WHAT IS DIGITAL SOUND?
 //   A long list of small numbers called "samples".
@@ -13,6 +14,7 @@
 
 import { AudioBufferSink, type InputAudioTrack } from 'mediabunny'
 import type { Part } from '../engine/parts'
+import { CHANNELS, SAMPLE_RATE, toSameSound } from './toSameSound'
 
 // track is null if the video has no sound. Then we give back only silence.
 //
@@ -25,8 +27,8 @@ export async function getPartAudio(
   part: Part,
 ): Promise<AudioBuffer> {
   // Use the same settings as the video. No sound? Then 48000 and stereo.
-  const sampleRate = track ? await track.getSampleRate() : 48000
-  const numberOfChannels = track ? await track.getNumberOfChannels() : 2
+  const sampleRate = track ? await track.getSampleRate() : SAMPLE_RATE
+  const numberOfChannels = track ? await track.getNumberOfChannels() : CHANNELS
 
   // Make an empty (silent) piece of sound, as long as the part.
   // If the video has no sound somewhere, that place simply stays silent.
@@ -62,5 +64,6 @@ export async function getPartAudio(
     }
   }
 
-  return partAudio
+  // Every video can have different sound settings, so make them all the same.
+  return toSameSound(partAudio)
 }
