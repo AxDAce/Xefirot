@@ -14,9 +14,19 @@
 import { AudioBufferSink, type InputAudioTrack } from 'mediabunny'
 import type { Part } from '../engine/parts'
 
-export async function getPartAudio(track: InputAudioTrack, part: Part): Promise<AudioBuffer> {
-  const sampleRate = await track.getSampleRate()
-  const numberOfChannels = await track.getNumberOfChannels()
+// track is null if the video has no sound. Then we give back only silence.
+//
+// WHY DO WE NEED SILENCE?
+//   The MP4 puts every new sound directly after the last one.
+//   Example: A (0-5s) has no sound, and then B has music. If we add nothing for
+//   A, the music of B starts at 0s and not at 5s. So we add 5s of silence first.
+export async function getPartAudio(
+  track: InputAudioTrack | null,
+  part: Part,
+): Promise<AudioBuffer> {
+  // Use the same settings as the video. No sound? Then 48000 and stereo.
+  const sampleRate = track ? await track.getSampleRate() : 48000
+  const numberOfChannels = track ? await track.getNumberOfChannels() : 2
 
   // Make an empty (silent) piece of sound, as long as the part.
   // If the video has no sound somewhere, that place simply stays silent.
@@ -25,6 +35,9 @@ export async function getPartAudio(track: InputAudioTrack, part: Part): Promise<
     numberOfChannels,
     sampleRate,
   })
+
+  // There is no sound to copy, so the silent piece is already finished.
+  if (!track) return partAudio
 
   // The original sound comes in many small chunks, like the frames of a video.
   const chunks = new AudioBufferSink(track)
