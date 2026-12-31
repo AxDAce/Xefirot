@@ -10,6 +10,7 @@
 
 import { useState } from 'react'
 import { getShape } from './engine/shape'
+import ExportButton from './features/export/ExportButton'
 import ChooseVideo from './features/preview/ChooseVideo'
 import { getVideoInfo } from './features/preview/getVideoInfo'
 import Preview from './features/preview/Preview'
@@ -75,6 +76,7 @@ function Editor() {
             {/* Only if the first video works. Its length is 0 if it can't be opened. */}
             {player.videoDuration > 0 && <ChooseVideo label="Add video" setFile={addToEnd} />}
             <ChooseVideo label="Change video" setFile={openVideo} />
+            <ExportButton />
           </div>
         )}
       </header>
