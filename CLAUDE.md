@@ -34,7 +34,8 @@ cropping the picture to fill the shape (add later).
 - No video editor SDK or prebuilt editing engine.
 - Editing is non-destructive: the timeline is data, source files never change.
 - AI API keys stay on the server, never in browser code.
-- Target desktop Chrome, all videos in a project together up to about 5 minutes.
+- Target desktop Chrome. Made for shorts and reels: the finished video is about 1 minute.
+  The original videos can be longer (a 5-minute export was tested and works). Longer videos come later.
 
 ## Stack
 React, Vite, TypeScript, Tailwind. Zustand, Zod, Dexie, Vitest when needed.

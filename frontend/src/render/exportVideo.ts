@@ -25,6 +25,11 @@ import type { Video } from '../engine/video'
 import { addClip } from './addClip'
 import { closeVideos, openVideos } from './openVideos'
 
+// How much data we use for the pictures, in bits per second (12 million).
+// With a fixed number, we know how big the MP4 will be.
+// Example: 12 million x 60 seconds = 720 million bits. 8 bits = 1 byte -> 90 MB
+const PICTURE_BITRATE = 12_000_000
+
 export async function exportVideo(
   videos: Video[],
   clips: Clip[],
@@ -61,7 +66,10 @@ export async function exportVideo(
 
     // Connects the canvas to the MP4, like a camera pointing at the paper.
     // 'avc' (also called H.264) is a very common way to make video smaller.
-    const pictures = new CanvasSource(canvas, { codec: 'avc', quality: new Quality('high') })
+    const pictures = new CanvasSource(canvas, {
+      codec: 'avc',
+      quality: new Quality({ bitrate: PICTURE_BITRATE }),
+    })
     output.addVideoTrack(pictures)
 
     // The same idea for sound. 'aac' is a very common way to make sound smaller.
