@@ -73,7 +73,7 @@ function Editor() {
     // flex-col = put the areas one below the other.
     <div className="flex h-screen flex-col bg-zinc-950 text-white">
       <header className="flex h-14 items-center justify-between gap-4 border-b border-zinc-800 px-4">
-        <h1 className="shrink-0 font-semibold">AI Video Editor</h1>
+        <h1 className="shrink-0 font-semibold">Xefirot</h1>
         {/* Show the names, size and buttons only after a video is chosen. */}
         {videos.length > 0 && (
           <div className="flex min-w-0 items-center gap-4">
