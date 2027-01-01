@@ -29,6 +29,7 @@ type ProjectState = History & {
 
   // ACTIONS: the functions that change the data.
   startProject: (file: File, duration: number, shape: Shape) => void
+  openProject: (videos: Video[], clips: Clip[], shape: Shape) => void
   addVideo: (file: File, duration: number) => void
   setShape: (shape: Shape) => void
   splitAt: (time: number) => void
@@ -81,6 +82,18 @@ export const useProjectStore = create<ProjectState>()((set) => ({
       clipsBeforeTrim: null,
     })
   },
+
+  // Opens a saved project: puts its data into the store.
+  openProject: (videos, clips, shape) =>
+    set({
+      videos: videos,
+      shape: shape,
+      past: [],
+      clips: clips,
+      future: [],
+      selectedClipId: null,
+      clipsBeforeTrim: null,
+    }),
 
   // Puts another video at the end of the timeline.
   // Example: there is a 20s video, and we add a 15s video.
