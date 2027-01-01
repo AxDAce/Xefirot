@@ -17,6 +17,7 @@ import Preview from './features/preview/Preview'
 import ShapeButtons from './features/preview/ShapeButtons'
 import { useVideoPlayer } from './features/preview/useVideoPlayer'
 import Timeline from './features/timeline/Timeline'
+import { useAutoSave } from './storage/useAutoSave'
 import { useProjectStore } from './store/useProjectStore'
 
 function Editor() {
@@ -30,6 +31,9 @@ function Editor() {
 
   // The time and play state. It is here because Preview and Timeline both need it.
   const player = useVideoPlayer()
+
+  // Saves the project in the browser, 1 second after the last change.
+  useAutoSave()
 
   // Runs for "Choose video" and "Change video". It starts a new project.
   // await = wait until the browser has read the length and size of the video.
