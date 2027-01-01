@@ -14,6 +14,7 @@ import ExportButton from './features/export/ExportButton'
 import ChooseVideo from './features/preview/ChooseVideo'
 import { getVideoInfo } from './features/preview/getVideoInfo'
 import Preview from './features/preview/Preview'
+import SaveStatus from './features/preview/SaveStatus'
 import ShapeButtons from './features/preview/ShapeButtons'
 import { useVideoPlayer } from './features/preview/useVideoPlayer'
 import Timeline from './features/timeline/Timeline'
@@ -37,7 +38,8 @@ function Editor() {
   useLoadProject(player.reset)
 
   // Saves the project in the browser, 1 second after the last change.
-  useAutoSave()
+  // saveState is 'saving', 'saved' or 'failed'. The top bar shows it.
+  const saveState = useAutoSave()
 
   // Runs for "Choose video" and "Change video". It starts a new project.
   // await = wait until the browser has read the length and size of the video.
@@ -80,6 +82,7 @@ function Editor() {
               {names} ({(bytes / 1_000_000).toFixed(1)} MB)
             </p>
             {addError && <p className="shrink-0 text-sm text-red-400">{addError}</p>}
+            <SaveStatus saveState={saveState} />
             <ShapeButtons />
             {/* Only if the first video works. Its length is 0 if it can't be opened. */}
             {player.videoDuration > 0 && <ChooseVideo label="Add video" setFile={addToEnd} />}
